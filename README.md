@@ -29,7 +29,7 @@ Windows może ostrzec przed uruchomieniem, bo instalator nie ma płatnego podpis
 
 ![Książki](docs/ksiazki.png)
 
-Na start wybierasz zwierzaka. Żyje z Twojej nauki. Za dobre odpowiedzi dostajesz monety na jedzenie, ubrania i meble do jego pokoju, a cztery gry sprawdzają to, co masz do powtórki:
+Na start wybierasz zwierzaka. Żyje z Twojej nauki. Za dobre odpowiedzi dostajesz monety na jedzenie, ubrania i meble do jego pokoju, a gry pytają o to, co masz do powtórki. W Karierze prawnika działy notatek to poziomy na mapie, a na końcu przedmiotu czeka rozprawa z profesorem:
 
 ![Wybór zwierzaka](docs/kotki.png)
 

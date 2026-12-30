@@ -5,11 +5,11 @@ import { Zywy, react } from '../cat.jsx'
 import { usePet } from '../ui-pet.jsx'
 import { abc, gates, memo, pile, ranked, rounds, truths } from '../lib/pokoj.js'
 import { shuffle } from '../lib/quiz.js'
-import { iso, plural } from '../lib/learn.js'
+import { plural } from '../lib/learn.js'
 import { Catch } from './Catch.jsx'
 import { Crush } from './Crush.jsx'
-import { Bar, Stars, mark } from '../ui-gra.jsx'
-const MAX = 15, dev = () => (window.api.phone ? 'tel' : 'pc'), tap = window.api.phone
+import { Bar, Stars, mark, startPlay } from '../ui-gra.jsx'
+const MAX = 15, tap = window.api.phone
 // [ikona, nazwa, zachęta, jak grać, co potrzebne, ile minimum, dane z notatek, plansza, co liczymy]
 const GAMES = {
   crush: [I.Gem, 'Paragraf Crush', 'Zbijaj trójki, a pytania dają bomby', `Zamieniaj sąsiednie pola, żeby ułożyć trzy takie same. Co cztery ruchy wpada pytanie z Twoich notatek: dobra odpowiedź daje bombę i ruch oraz otwiera pieczęcie, a zła zabiera ruch. Pole ze znakiem zapytania możesz ${tap ? 'dotknąć' : 'kliknąć'} od razu.`, 'cztery pytania z odpowiedziami do wyboru', 4, p => Object.assign(abc(p), { words: memo(p).filter(x => x.b.length > 11 && !x.t.startsWith('Uzupełnij')) }), Crush, ['poziom', 'poziomy', 'poziomów']],
@@ -24,11 +24,12 @@ export default function Games({ view }) {
   const [from, setFrom] = useState(''), [sets, setSets] = useState(null); useEffect(() => { setSets(load(from)) }, [from])
   const subj = [...new Set(notes.map(n => n.subject).filter(Boolean))], rec = id => (id === 'lap' ? db.rekordGry : db.rekordy?.[id]) || 0
   const paid = useRef(true)
-  const start = () => { setEnd(null); paid.current = left > 0; setDb(d => { const t = iso(new Date()), g = d.gra || {}; return { gra: { ...g, [t]: { ...g[t], [dev()]: (g[t]?.[dev()] || 0) + 1 } } } }); setOn(true) }
+  const start = () => { setEnd(null); paid.current = startPlay(); setOn(true) }
   const done = r => { const coins = paid.current ? Math.min(MAX, r.coins ?? r.good) : 0, best = rec(k); earn(coins); if (k !== 'pamiec' && r.good > best) setDb(d => (k === 'lap' ? { rekordGry: r.good } : { rekordy: { ...d.rekordy, [k]: r.good } })); setOn(false); setEnd({ ...r, coins, rec: !r.title && k !== 'pamiec' && r.good > best && best > 0 }); setSets(load(from)) }
   if (pet.down) return <div className="page"><div className="empty"><Zywy m={-1} w={150} /><p>{pet.name} leży bez sił. Zrób dzisiaj {pet.need} odpowiedzi, a wstanie do zabawy.</p><button className="btn primary" onClick={() => go('quiz')}>Zrób quiz</button></div></div>
   if (!sets) return null
   if (!k) return <div className="page gry"><header className="head"><button className="ghost" title="Wróć do pokoju" onClick={() => go('pokoj')}><I.ArrowLeft size={20} /></button><h1>Gry</h1><span className="hint">Gry za monety na dziś: {left}</span></header>
+    <button className="kar-b" onClick={() => go('kariera')}><I.Landmark size={40} /><span><b>Kariera prawnika</b>Przechodź działy notatek poziom po poziomie, a na końcu pokonaj profesora.</span><I.ChevronRight size={26} /></button>
     <div className="row zczego"><label className="fld">Z czego grasz?<select value={from} onChange={e => setFrom(e.target.value)}><option value="">Wszystko, najpierw do powtórki</option>{subj.map(s => <option key={s} value={'p:' + s}>Przedmiot: {s}</option>)}{notes.map(n => <option key={n.id} value={n.id}>Notatka: {n.title}</option>)}</select></label><p>Do powtórki: <b>{sets.due}</b>, jeszcze nieruszone: <b>{sets.fresh}</b></p></div>
     <div className="gryg">{Object.entries(GAMES).map(([id, [Ic, n, d, , need, min]]) => { const ok = sets[id].length >= min; return <button key={id} disabled={!ok} onClick={() => setK(id)}><Ic size={30} /><b>{n}</b><span>{ok ? d : `Potrzebne w notatkach: ${need}`}</span>{rec(id) > 0 && <small>{id === 'crush' ? `Poziom ${rec(id) + 1}` : `Rekord: ${rec(id)}`}</small>}</button> })}</div><p className="hint">Gry biorą pytania z Twoich quizów i notatek: najpierw te do powtórki, na których się mylisz i te przed bliskim egzaminem. Odpowiedzi z Paragraf Crush, biegu oraz „Prawda czy fałsz” zapisują się w postępach. Grasz, ile chcesz. Monety są za trzy gry dziennie i za jedną więcej po każdych 20 odpowiedziach.</p></div>
   const [, name, head, how, need, min, , Board, w] = GAMES[k], quit = () => { setEnd(null); setK('') }
