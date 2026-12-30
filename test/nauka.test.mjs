@@ -57,9 +57,9 @@ test('przypomnienia', () => {
 })
 
 test('kotek dostaje ubrania dokładnie na progach', () => {
-  const got = x => CLOTHES.filter(c => c[3]({ answers: 0, best: 0, exam: 0, ...x })).map(c => c[0])
+  const got = x => CLOTHES.filter(c => c[3]({ answers: 0, best: 0, exam: 0, stopien: 0, ...x })).map(c => c[0]).filter(k => k !== 'plecak')
   assert.deepEqual(got({}), []); assert.deepEqual(got({ answers: 9, best: 2, exam: 49 }), [])
-  assert.deepEqual(got({ answers: 10 }), ['kokardka']); assert.deepEqual(got({ best: 3 }), ['szalik']); assert.deepEqual(got({ answers: 100 }), ['kokardka', 'okulary']); assert.deepEqual(got({ exam: 50 }), ['toga'])
+  assert.deepEqual(got({ answers: 10 }), ['kokardka']); assert.deepEqual(got({ best: 3 }), ['szalik']); assert.deepEqual(got({ answers: 100 }), ['kokardka', 'okulary']); assert.deepEqual(got({ exam: 50 }), ['toga']); assert.deepEqual(got({ stopien: 3 }), ['bluza', 'kubek', 'teczka'])
 })
 
 test('życie zwierzaka: spada bez nauki, wraca po nauce, mdleje i wstaje', () => {

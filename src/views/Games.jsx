@@ -8,11 +8,13 @@ import { shuffle } from '../lib/quiz.js'
 import { plural } from '../lib/learn.js'
 import { Catch } from './Catch.jsx'
 import { Crush } from './Crush.jsx'
+import { Jump } from './Jump.jsx'
 import { Bar, Stars, mark, startPlay } from '../ui-gra.jsx'
 const MAX = 15, tap = window.api.phone
 // [ikona, nazwa, zachęta, jak grać, co potrzebne, ile minimum, dane z notatek, plansza, co liczymy]
 const GAMES = {
   crush: [I.Gem, 'Paragraf Crush', 'Zbijaj trójki, a pytania dają bomby', `Zamieniaj sąsiednie pola, żeby ułożyć trzy takie same. Co cztery ruchy wpada pytanie z Twoich notatek: dobra odpowiedź daje bombę i ruch oraz otwiera pieczęcie, a zła zabiera ruch. Pole ze znakiem zapytania możesz ${tap ? 'dotknąć' : 'kliknąć'} od razu.`, 'cztery pytania z odpowiedziami do wyboru', 4, p => Object.assign(abc(p), { words: memo(p).filter(x => x.b.length > 11 && !x.t.startsWith('Uzupełnij')) }), Crush, ['poziom', 'poziomy', 'poziomów']],
+  skok: [I.ChevronsUp, 'Skok po togę', 'Skacz po książkach coraz wyżej', `Zwierzak odbija się sam, Ty prowadzisz go ${tap ? 'palcem' : 'myszą albo strzałkami'}. Co kilka półek czekają dwie odpowiedzi: dobra wystrzeli go w górę, zła się rozsypie i zabierze życie. Po ośmiu dobrych toga jest Wasza.`, 'cztery krótkie pytania z odpowiedziami do wyboru', 4, p => gates(p), Jump, ['metr', 'metry', 'metrów']],
   lap: [I.Magnet, 'Łap pojęcia', 'Łap tylko to, co należy do działu', `Z góry spadają pojęcia z Twoich notatek. Przesuwaj zwierzaka ${tap ? 'palcem' : 'myszą albo strzałkami'}. Masz minutę i trzy życia, a dział zmienia się w trakcie.`, 'dwa działy, a w każdym trzy pojęcia albo punkty', 1, (p, n) => ranked(n, p), Catch, ['złapane pojęcie', 'złapane pojęcia', 'złapanych pojęć']],
   bieg: [I.Rabbit, 'Bieg przez bramki', 'Wbiegnij w dobrą odpowiedź', `Przed Tobą dwie bramki, a w każdej odpowiedź. Zmieniaj tor ${tap ? 'dotknięciem górnej albo dolnej połowy' : 'strzałkami w górę i w dół albo kliknięciem'}. Dziesięć bramek, trzy życia, coraz szybciej.`, 'cztery pytania z odpowiedziami do wyboru', 4, gates, Run, ['dobra bramka', 'dobre bramki', 'dobrych bramek']],
   pamiec: [I.LayoutGrid, 'Pamięć', 'Znajdź pary: pojęcie i opis', 'Odkrywaj po dwie karty. Im mniej pomyłek, tym więcej monet. Tu nikt Cię nie goni.', 'sześć definicji', 6, memo, Memory, ['para', 'pary', 'par']],

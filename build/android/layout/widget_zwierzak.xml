@@ -26,6 +26,14 @@
         android:textSize="15sp"
         android:textStyle="bold" />
     <TextView
+        android:id="@+id/widget_droga"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="#B9C4DA"
+        android:textSize="12sp" />
+    <TextView
         android:id="@+id/widget_serca"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

@@ -1,11 +1,9 @@
-Nowości w 1.4.0:
+Nowości w 1.5.0:
 
-- **Kariera prawnika:** mapa z poziomami z działów Twoich notatek, gwiazdki, awanse i rozprawa z profesorem na końcu przedmiotu
-- **Paragraf Crush** i cztery inne gry na pytaniach z notatek i quizów, najpierw tych do powtórki
-- Pokój zwierzaka: monety za naukę, jedzenie, meble i kilkanaście nowych ubrań. Zwierzaki są animowane i odzywają się po kliknięciu (dźwięk wyłączysz w Ustawieniach)
-- Łączenie telefonu z komputerem przez Wi-Fi: raz skanujesz kod, potem notatki i postępy wyrównują się same
-- Widgety na ekran główny Androida: zwierzak, nauka na dziś, dni do egzaminu
-- Wersja na iPhone'a przez Safari, działa też bez internetu
+- **Droga do zawodu:** zwierzak awansuje od kandydata na prawo do sędziego Sądu Najwyższego. Widzisz, ile zostało, a na każdy stopień zdajesz egzamin z własnych notatek. Za awans są stroje i rzeczy do pokoju
+- **Skok po togę:** nowa gra zręcznościowa, w której dobra odpowiedź wystrzeliwuje zwierzaka w górę
+- Licznik do wakacji na pulpicie w wersji na komputer, datę ustawiasz po swojemu
+- Widget ze zwierzakiem pokazuje jego stopień
 
 **Windows:** pobierz **apupit-Instalator.exe** albo kliknij „Sprawdź aktualizację” w programie. System może pokazać ostrzeżenie, bo instalator nie ma płatnego podpisu: „Więcej informacji”, potem „Uruchom mimo to”.
 

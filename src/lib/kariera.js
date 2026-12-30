@@ -1,6 +1,5 @@
 // Kariera prawnika: każdy przedmiot to trasa, każdy dział to poziom, a na końcu czeka profesor. Gwiazdki leżą w db.rekordy, więc łączą się między urządzeniami
 import { ORG, abc } from './pokoj.js'
-export const RANKS = [[0, 'Student'], [6, 'Praktykant'], [15, 'Aplikant'], [30, 'Adwokat'], [55, 'Sędzia'], [90, 'Sędzia Sądu Najwyższego']]
 export const LEAST = 5, MOST = 14
 const key = (s, d) => `k:${s}|${d}`
 export const stars = (r, l) => Math.max(0, ...l.keys.map(k => r?.[k] || 0))
@@ -20,4 +19,4 @@ export function routes(notes, p) {
 }
 // Otwarty jest pierwszy niezaliczony poziom i wszystko przed nim
 export const reached = (r, t) => { const i = [...t.levels, t.boss].findIndex(l => !stars(r, l)); return i < 0 ? t.levels.length + 1 : i }
-export function career(r, ts) { const n = ts.reduce((a, t) => a + [...t.levels, t.boss].reduce((b, l) => b + stars(r, l), 0), 0), i = RANKS.findLastIndex(x => n >= x[0]); return { n, name: RANKS[i][1], from: RANKS[i][0], next: RANKS[i + 1] || null } }
+export const allStars = (r, ts) => ts.reduce((a, t) => a + [...t.levels, t.boss].reduce((b, l) => b + stars(r, l), 0), 0)

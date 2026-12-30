@@ -29,7 +29,7 @@ Windows może ostrzec przed uruchomieniem, bo instalator nie ma płatnego podpis
 
 ![Książki](docs/ksiazki.png)
 
-Na start wybierasz zwierzaka. Żyje z Twojej nauki. Za dobre odpowiedzi dostajesz monety na jedzenie, ubrania i meble do jego pokoju, a gry pytają o to, co masz do powtórki. W Karierze prawnika działy notatek to poziomy na mapie, a na końcu przedmiotu czeka rozprawa z profesorem:
+Na start wybierasz zwierzaka. Żyje z Twojej nauki. Za dobre odpowiedzi dostajesz monety na jedzenie, ubrania i meble do jego pokoju, a gry pytają o to, co masz do powtórki. Z nauką zwierzak awansuje od kandydata na prawo do sędziego Sądu Najwyższego, a na każdy stopień zdaje egzamin z Twoich notatek. W Karierze prawnika działy notatek to poziomy na mapie, a na końcu przedmiotu czeka rozprawa z profesorem:
 
 ![Wybór zwierzaka](docs/kotki.png)
 

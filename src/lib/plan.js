@@ -59,6 +59,7 @@ export const petMood = (p, now) => (p.down ? -1 : p.life <= 40 ? 0 : Math.max(1,
 // Ubrania zwierzaka: raz zdobyte zostają, bo liczą się rekordy, a nie bieżąca seria
 export const CLOTHES = [
   ['kokardka', 'Kokardka', '10 odpowiedzi w quizach', x => x.answers >= 10], ['szalik', 'Szalik', '3 dni nauki z rzędu', x => x.best >= 3],
-  ['okulary', 'Okulary', '100 odpowiedzi w quizach', x => x.answers >= 100], ['toga', 'Toga', 'Zdaj egzamin próbny', x => x.exam >= 50],
+  ['okulary', 'Okulary', '100 odpowiedzi w quizach', x => x.answers >= 100], ['toga', 'Toga', 'Zdaj egzamin próbny albo zostań adwokatem', x => x.exam >= 50 || x.stopien >= 4],
+  ['plecak', 'Plecak', 'Pierwsza odpowiedź', x => x.answers >= 1], ['bluza', 'Bluza uczelni', 'Stopień: Student', x => x.stopien >= 1], ['kubek', 'Kubek kawy', 'Stopień: Praktykant', x => x.stopien >= 2], ['teczka', 'Teczka z aktami', 'Stopień: Aplikant', x => x.stopien >= 3], ['lancuch', 'Łańcuch sędziego', 'Stopień: Sędzia', x => x.stopien >= 5],
 ]
 export const mood = s => (s >= 30 ? 5 : s >= 14 ? 4 : s >= 7 ? 3 : s >= 3 ? 2 : s >= 1 ? 1 : 0)

@@ -23,13 +23,16 @@ export const SHOP = [
   ['muszka', 'Muszka', 'ubranie', 40, 1], ['krawat', 'Krawat', 'ubranie', 45, 1], ['czapka', 'Czapka z pomponem', 'ubranie', 50, 1], ['wianek', 'Wianek', 'ubranie', 55, 2], ['beret', 'Beret', 'ubranie', 60, 2],
   ['slonce', 'Okulary na wakacje', 'ubranie', 65, 2], ['sweter', 'Sweter w paski', 'ubranie', 75, 3], ['dzwonek', 'Obroża z dzwonkiem', 'ubranie', 50, 3], ['sluchawki', 'Słuchawki', 'ubranie', 90, 4], ['pelerynka', 'Peleryna', 'ubranie', 110, 4],
   ['peruka', 'Peruka sędziego', 'ubranie', 130, 5], ['skrzydla', 'Skrzydła', 'ubranie', 160, 6], ['korona', 'Korona', 'ubranie', 220, 7],
+  ['biurko', 'Biurko do nauki', 'biurko', 0, 1], ['tabliczka', 'Tabliczka kancelarii', 'obraz', 0, 1], ['sala', 'Sala rozpraw', 'sciana', 0, 1], ['portret', 'Portret', 'obraz', 0, 1],
 ]
+// Rzeczy za stopień w zawodzie, bez monet: [od którego stopnia, nazwa stopnia]
+export const GIFT = { biurko: [1, 'Student'], krawat: [2, 'Praktykant'], dyplom: [3, 'Aplikant'], tabliczka: [4, 'Adwokat'], sala: [5, 'Sędzia'], peruka: [6, 'Sędzia SN'], portret: [6, 'Sędzia SN'] }
 // Jedno ubranie na jedno miejsce: nowe zdejmuje to, które tam było
-const PLACE = { beret: 'glowa', czapka: 'glowa', wianek: 'glowa', peruka: 'glowa', korona: 'glowa', okulary: 'oczy', slonce: 'oczy', szalik: 'szyja', muszka: 'szyja', krawat: 'szyja', dzwonek: 'szyja', toga: 'cialo', sweter: 'cialo', skrzydla: 'plecy', pelerynka: 'plecy' }
+const PLACE = { beret: 'glowa', czapka: 'glowa', wianek: 'glowa', peruka: 'glowa', korona: 'glowa', okulary: 'oczy', slonce: 'oczy', szalik: 'szyja', muszka: 'szyja', krawat: 'szyja', dzwonek: 'szyja', lancuch: 'szyja', bluza: 'cialo', plecak: 'plecy', toga: 'cialo', sweter: 'cialo', skrzydla: 'plecy', pelerynka: 'plecy' }
 export const wear = (worn, id) => (worn.includes(id) ? worn.filter(k => k !== id) : [...worn.filter(k => !PLACE[id] || PLACE[k] !== PLACE[id]), id])
 export const wallet = db => Math.max(0, START + sum(db.monety) + ZA_ODZNAKE * Object.keys(db.badges || {}).length - (db.zakupy || []).reduce((a, z) => a + z.cena, 0))
 export function level(db) { const xp = sum(db.monety), l = Math.floor(Math.sqrt(xp / 30)) + 1; return { l, xp, from: 30 * (l - 1) ** 2, to: 30 * l ** 2 } }
-export const owned = db => new Set((db.zakupy || []).map(z => z.co))
+export const owned = db => new Set([...(db.zakupy || []).map(z => z.co), ...Object.keys(GIFT).filter(k => (db.rekordy?.stopien || 0) >= GIFT[k][0])])
 // Brzuszek pustoszeje przez dwa dni. Głodny zwierzak jest marudny, ale życie zależy tylko od nauki
 export function belly(db, now = Date.now()) {
   const F = Object.fromEntries(FOOD.map(f => [f[0], f[3]])), eat = (db.zakupy || []).filter(z => F[z.co]).sort((a, b) => a.at - b.at)

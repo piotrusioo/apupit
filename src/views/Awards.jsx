@@ -5,10 +5,11 @@ import { Plate, Streak } from '../ui.jsx'
 import { Kotek, Zywy, moodText } from '../cat.jsx'
 import { Hearts, PetPicker, usePet } from '../ui-pet.jsx'
 import { wear } from '../lib/pokoj.js'
+import { stopien } from '../lib/droga.js'
 import { BADGES, CLOTHES } from '../lib/plan.js'
 import { noteLevel, streak } from '../lib/learn.js'
 import { hm, weekFocus } from '../lib/focus.js'
-export const stats = ({ db, notes }) => ({ answers: Object.values(db.days).reduce((a, b) => a + b, 0), best: streak(db.days).best, top: Math.max(0, ...notes.map(n => noteLevel(n))), exam: Math.max(0, ...db.exams.map(e => e.p)), cases: Object.keys(db.cases).length, focus: Object.values(db.focus).flatMap(Object.values).reduce((a, b) => a + b, 0) })
+export const stats = ({ db, notes }) => ({ stopien: stopien(db), answers: Object.values(db.days).reduce((a, b) => a + b, 0), best: streak(db.days).best, top: Math.max(0, ...notes.map(n => noteLevel(n))), exam: Math.max(0, ...db.exams.map(e => e.p)), cases: Object.keys(db.cases).length, focus: Object.values(db.focus).flatMap(Object.values).reduce((a, b) => a + b, 0) })
 const IC = { start: I.Sprout, sto: I.Medal, tysiac: I.Trophy, s3: I.Flame, s7: I.CalendarCheck, s14: I.Rocket, s30: I.Crown, blacha: I.ShieldCheck, zdane: I.Stamp, piatka: I.GraduationCap, kazus: I.Gavel, skup: I.Hourglass }
 export default function Awards() {
   const s = useStore(), { db } = s, x = stats(s), worn = db.settings.ubrania || [], now = streak(db.days).now, pet = usePet(), m = pet.m, [pick, setPick] = useState(false), next = [1, 3, 7, 14, 30].find(k => k > now), w = weekFocus(db.focus), max = Math.max(1, ...w.map(x => x[1])), sum = w.reduce((a, x) => a + x[1], 0)

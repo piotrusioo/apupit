@@ -1,6 +1,7 @@
 // Dane dla widgetów na 14 dni do przodu, bo Android pokazuje je także wtedy, gdy nikt nie otwiera programu
 import { BIG, TYPES, iso, isDue, parse, plural, streak } from './learn.js'
 import { petLife, petMood } from './plan.js'
+import { droga } from './droga.js'
 export function widgetData({ db, notes }, now = new Date()) {
   const qs = notes.flatMap(n => (n.questions || []).filter(q => q.seen)), dni = {}, ile = db.settings.goal || 20
   for (let i = 0; i < 14; i++) {
@@ -13,5 +14,6 @@ export function widgetData({ db, notes }, now = new Date()) {
       ...(e ? { liczba: left ? String(left) : 'dziś', opis: left ? `${plural(left, 'dzień', 'dni', 'dni')}: ${e.title || TYPES[e.type][0]}` : e.title || TYPES[e.type][0] } : {}),
     }
   }
-  return { imie: db.pet?.name || 'apupit', styl: db.settings.widget || 'ciemny', ile, dni }
+  const g = droga({ db, notes }, now)
+  return { imie: db.pet?.name || 'apupit', droga: !g.next ? g.me.n : g.ready ? 'Egzamin czeka!' : `${g.me.n} ${g.pct}%`, styl: db.settings.widget || 'ciemny', ile, dni }
 }
