@@ -15,7 +15,7 @@ Windows może ostrzec przed uruchomieniem, bo instalator nie ma płatnego podpis
 - **Notatki.** Edytor jak Word, wczytuje i zapisuje `.docx`, zapisuje też PDF. „Popraw notatkę” układa tekst i zaznacza pojęcia, przepisy, liczby i wyjątki. Niczego nie dopisuje od siebie.
 - **Klikalne przepisy.** Kliknij „art. 415 k.c.”, a zobaczysz jego treść. W środku są Konstytucja, Kodeks cywilny i Kodeks karny.
 - **Prezentacje.** Wczytujesz `.pptx` z wykładu, a dostajesz ułożoną notatkę i quiz. Działa bez internetu. Ze slajdów, które są samym obrazkiem, pytań nie będzie.
-- **Telefon z Androidem.** Ten sam program z układem na mały ekran. Notatki i postępy łączysz plikiem: Ustawienia, „Telefon i komputer”.
+- **Telefon z Androidem.** Ten sam program z układem na mały ekran. Połącz go z komputerem kodem QR, a notatki i postępy same się zgodzą, gdy oba urządzenia są w tym samym Wi-Fi. Na ekran główny dodasz widget ze zwierzakiem, powtórkami albo odliczaniem do egzaminu.
 - **Quizy i egzamin próbny.** Pytania powstają z Twoich notatek. Egzamin jest na czas i kończy się oceną od 2 do 5.
 - **Plan do egzaminu.** Podajesz datę, dostajesz porcję na każdy dzień i odpowiedź, czy zdążysz.
 - **Kazusy.** Stan faktyczny, przepis, zastosowanie, wniosek.
@@ -26,7 +26,7 @@ Windows może ostrzec przed uruchomieniem, bo instalator nie ma płatnego podpis
 
 ![Książki](docs/ksiazki.png)
 
-Na start wybierasz zwierzaka. Żyje z Twojej nauki, a za wyniki dostaje ubrania:
+Na start wybierasz zwierzaka. Żyje z Twojej nauki. Za dobre odpowiedzi dostajesz monety na jedzenie, ubrania i meble do jego pokoju, a cztery gry sprawdzają to, co masz do powtórki:
 
 ![Wybór zwierzaka](docs/kotki.png)
 

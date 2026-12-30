@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_zwierzak">apupit: zwierzak</string>
+    <string name="widget_zwierzak_opis">Twój zwierzak i jego życie</string>
+    <string name="widget_nauka">apupit: nauka na dziś</string>
+    <string name="widget_nauka_opis">Pytania do powtórki, cel dnia i seria</string>
+    <string name="widget_licznik">apupit: do egzaminu</string>
+    <string name="widget_licznik_opis">Ile dni zostało do najbliższego egzaminu</string>
+</resources>

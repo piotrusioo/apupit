@@ -4,11 +4,12 @@ import { makeQuestions, mergeQuestions } from './lib/quiz.js'
 import { iso } from './lib/learn.js'
 import { NEW, isGeneric, smartName } from './lib/names.js'
 
-const EMPTY = { books: [], events: [], tasks: [], quizzes: [], days: {}, focus: {}, exams: [], kazusy: [], cases: {}, badges: {}, pet: null, pary: [], rekord: null, monety: {}, zakupy: [], pokoj: {}, gra: {}, rekordGry: 0, settings: { theme: 'jasny', model: 'claude-opus-5-6', autoUpdate: true, desk: true, goal: 20, remind: true, remindAt: '18:00', background: false } }
+const EMPTY = { books: [], events: [], tasks: [], quizzes: [], days: {}, focus: {}, exams: [], kazusy: [], cases: {}, badges: {}, pet: null, pary: [], rekord: null, monety: {}, zakupy: [], pokoj: {}, gra: {}, rekordGry: 0, rekordy: {}, settings: { theme: 'jasny', model: 'claude-opus-5-6', autoUpdate: true, desk: true, goal: 20, remind: true, remindAt: '18:00', background: false } }
 let S = { ready: false, notes: [], db: EMPTY, version: '', view: { name: 'start' }, toast: null, update: null }
 const subs = new Set(), dirty = new Map()
 let dbDirty = false, timer
 export const get = () => S
+export const watch = f => (subs.add(f), () => subs.delete(f))
 const set = p => { S = { ...S, ...p }; subs.forEach(f => f()) }
 export const useStore = () => useSyncExternalStore(f => (subs.add(f), () => subs.delete(f)), get)
 

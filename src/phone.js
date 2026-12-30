@@ -12,6 +12,8 @@ async function wifiPost(url, data) {
   if (native()) { const { CapacitorHttp } = await import('@capacitor/core'), r = await CapacitorHttp.post({ url, data, headers: { 'Content-Type': 'application/json' }, connectTimeout: 2500, readTimeout: 60000 }); return { status: r.status, data: typeof r.data === 'string' && r.data ? JSON.parse(r.data) : r.data } }
   const r = await fetch(url, { method: 'POST', body: JSON.stringify(data) }); return { status: r.status, data: await r.json() }
 }
+// Widgety na ekranie głównym rysuje Android, program podaje im tylko dane i obrazki
+let plug; const widget = async (what, x) => { if (!native()) { window.__widget = { ...window.__widget, [what]: x }; return {} } plug ||= import('@capacitor/core').then(c => ({ w: c.registerPlugin('Widget') })); return (await plug).w[what](x) }
 async function saveAs({ name, ext, data }) {
   if (data === 'pdf') throw new Error('PDF i druk zrobisz w apupicie na komputerze')
   const file = name.replace(/[<>:"/\\|?*]/g, '-') + '.' + ext, blob = new Blob([data])
@@ -34,7 +36,7 @@ if (!window.api) {
     pick, saveAs, external: async u => { if (/^https:\/\//.test(u)) window.open(u, '_blank') },
     hasKey: no, setKey: no, ai: no, aiStop: no, updateCheck: no, updateGet: no, updateInstall: no, notify: no, background: no,
     deskStatus: async () => ({}), deskSave: async () => ({}), deskRemove: no, deskOpen: no, openData: no,
-    wifiLoad: () => one('dane', 'wifi'), wifiSave: p => put('dane', 'wifi', p), wifiPost,
+    wifiLoad: () => one('dane', 'wifi'), wifiSave: p => put('dane', 'wifi', p), wifiPost, widget,
     on: (ch, f) => { listen[ch] = f; return () => { delete listen[ch] } },
   }
   // telefon może ubić aplikację w tle bez ostrzeżenia, więc zapis idzie od razu przy jej chowaniu
