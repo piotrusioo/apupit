@@ -1,4 +1,4 @@
-# Tag v1.2.3 -> testy, instalator, APK i wydanie na GitHubie. Zmiana w main -> próbna budowa APK
+# Tag v1.2.3 -> testy, instalator, APK i wydanie na GitHubie. Zmiana w main -> próbna budowa bez publikowania
 name: wydanie
 on:
   push:
@@ -8,7 +8,6 @@ permissions:
   contents: write
 jobs:
   windows:
-    if: startsWith(github.ref, 'refs/tags/')
     runs-on: windows-latest
     timeout-minutes: 30
     defaults:
@@ -23,14 +22,18 @@ jobs:
         with:
           node-version: 24
       - name: Tag zgodny z wersją programu
+        if: startsWith(github.ref, 'refs/tags/')
         run: test "$TAG" = "v$(node -p "require('./package.json').version")"
       - run: npm ci
       - run: npm test
-      - run: npm run release
-      - run: gh release edit "$TAG" --title "apupit ${TAG#v}" --notes-file build/release-notes.md
+      - if: github.ref == 'refs/heads/main'
+        run: npm run dist
+      - if: startsWith(github.ref, 'refs/tags/')
+        run: npm run release
+      - if: startsWith(github.ref, 'refs/tags/')
+        run: gh release edit "$TAG" --title "apupit ${TAG#v}" --notes-file build/release-notes.md
   android:
     needs: windows
-    if: ${{ !cancelled() && (needs.windows.result == 'success' || github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
