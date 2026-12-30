@@ -1,0 +1,26 @@
+// Rysuje ikonę i grafikę do README: npx electron build/make-icon.cjs
+const { app, BrowserWindow } = require('electron'), fs = require('fs'), path = require('path')
+const F = n => 'data:font/woff2;base64,' + fs.readFileSync(path.join(__dirname, '../node_modules/@fontsource', n)).toString('base64')
+const css = `@font-face{font-family:S;font-weight:800;src:url(${F('sofia-sans-condensed/files/sofia-sans-condensed-latin-800-normal.woff2')})}@font-face{font-family:S;font-weight:801 900;src:url(${F('sofia-sans-condensed/files/sofia-sans-condensed-latin-ext-800-normal.woff2')})}@font-face{font-family:E;font-weight:800;src:url(${F('sofia-sans-condensed/files/sofia-sans-condensed-latin-ext-800-normal.woff2')})}*{margin:0}body{background:transparent;overflow:hidden}`
+const screw = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#s)"/><path d="M${x - r * .6} ${y + r * .6}L${x + r * .6} ${y - r * .6}" stroke="#5b6b83" stroke-width="${r * .35}"/>`
+const defs = `<defs><linearGradient id="s" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#9fb0c6"/></linearGradient><radialGradient id="g" cx=".22" cy="0" r="1.1"><stop stop-color="#fff" stop-opacity=".34"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`
+// tabliczka z „a” jak apupit, przeciągnięta zakreślaczem, z odhaczonym polem listy
+const mark = `<g><rect x="24" y="24" width="464" height="464" rx="104" fill="#0c2a63"/><rect x="24" y="24" width="464" height="452" rx="104" fill="#15408f"/><rect x="24" y="24" width="464" height="452" rx="104" fill="url(#g)"/><rect x="54" y="54" width="404" height="392" rx="78" fill="none" stroke="#fff" stroke-width="14"/>
+<path d="M112 332L392 300L398 372L118 404Z" fill="#ffe45c"/><text x="226" y="374" text-anchor="middle" font-family="S" font-weight="800" font-size="372" fill="#fff" stroke="#15408f" stroke-width="16" paint-order="stroke">a</text>
+<rect x="318" y="106" width="92" height="92" rx="20" fill="#c8202f" stroke="#fff" stroke-width="9"/><path d="M340 153l18 18 33-39" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>${screw(98, 98, 13)}${screw(98, 402, 13)}${screw(414, 402, 13)}</g>`
+const icon = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">${defs}${mark}</svg>`
+const line = (x, y, w, c = '#b9c6d8', h = 9) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2.5}" fill="${c}"/>`
+const banner = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="480" viewBox="0 0 1280 480">${defs}<rect width="1280" height="480" fill="#dfe6ee"/><rect y="420" width="1280" height="60" fill="#c4d0de"/>
+<g transform="translate(70 118) scale(.46)">${mark}</g><text x="328" y="248" font-family="S" font-weight="800" font-size="128" fill="#15408f">apupit</text><text x="334" y="304" font-family="E,S" font-weight="800" font-size="32" fill="#17233f">Notatki prawnicze, które widać w głowie</text>
+<g transform="rotate(-5 860 250)"><rect x="850" y="56" width="232" height="348" rx="8" fill="#fff" stroke="#b9c6d8" stroke-width="2"/>${line(874, 84, 140, '#15408f', 16)}${line(874, 118, 178, '#ffe45c', 13)}${line(874, 144, 184)}${line(874, 164, 150)}<rect x="874" y="188" width="184" height="62" rx="8" fill="#f0f6ff" stroke="#1b4fae" stroke-width="2"/>${line(888, 202, 80, '#1b4fae', 10)}${line(888, 224, 150)}<g fill="#257de0"><rect x="876" y="330" width="30" height="44" rx="4"/><rect x="916" y="306" width="30" height="68" rx="4"/><rect x="956" y="282" width="30" height="92" rx="4"/></g>${line(1000, 300, 58, '#ffc2d0', 13)}${line(1000, 326, 52)}${line(1000, 346, 58, '#b2ebbf', 13)}</g>
+<g transform="rotate(6 1140 270)"><rect x="1056" y="150" width="172" height="244" rx="8" fill="#fff" stroke="#b9c6d8" stroke-width="2"/>${[0, 1, 2, 3, 4].map(i => `<g transform="translate(1078 ${178 + i * 41})"><rect width="24" height="24" rx="5" fill="${i < 3 ? '#00806a' : '#fff'}" stroke="#00806a" stroke-width="2.5"/>${i < 3 ? '<path d="M6 12.500l4.500 5 8-10" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round"/>' : ''}${line(36, 8, [82, 64, 90, 70, 54][i])}</g>`).join('')}</g></svg>`
+app.disableHardwareAcceleration()
+app.whenReady().then(async () => {
+  const shot = async (svg, w, h, out) => {
+    const b = new BrowserWindow({ width: w, height: h, show: false, frame: false, transparent: true, useContentSize: true, webPreferences: { offscreen: true } })
+    fs.writeFileSync(path.join(__dirname, 't.html'), `<meta charset=utf8><style>${css}svg{display:block}</style>${svg}`); await b.loadFile(path.join(__dirname, 't.html')); await b.webContents.executeJavaScript('document.fonts.ready.then(()=>1)'); await new Promise(r => setTimeout(r, 500))
+    let i = await b.webContents.capturePage(); if (i.getSize().width !== w) i = i.resize({ width: w, height: h, quality: 'best' }); fs.writeFileSync(path.join(__dirname, out), i.toPNG()); b.destroy()
+  }
+  await shot(icon, 512, 512, 'icon.png'); await shot(banner, 1280, 480, 'baner.png'); fs.copyFileSync(path.join(__dirname, 'icon.png'), path.join(__dirname, '../electron/icon.png')); fs.rmSync(path.join(__dirname, 't.html')); app.quit()
+})
+app.on('window-all-closed', () => {})

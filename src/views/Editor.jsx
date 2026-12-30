@@ -1,0 +1,96 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { useEditor, EditorContent, useEditorState } from '@tiptap/react'
+import * as I from 'lucide-react'
+import { extensions, ZAK, RAMKI } from '../editor/extensions.jsx'
+import { editNote, ensureQuestions, get, go, toast, removeNote, renameNote, snapshot, SUBJECTS } from '../store.js'
+import { Dialog, Know, RenameNote } from '../ui.jsx'
+import { levelName, noteLevel, dueCount } from '../lib/learn.js'
+import { useDesk } from '../lib/desk.js'
+import { Hide, Refs, refreshRefs, setHide, spots } from '../editor/live.js'
+import { lawOfSubject } from '../lib/laws.js'
+import { KOLOR, sections } from '../lib/plan.js'
+import { fold } from '../lib/quiz.js'
+import { pack } from '../lib/share.js'
+import { exportDocx } from '../lib/docx-export.js'
+import { toNB } from '../lib/nb.js'
+
+const FONTS = [['', 'Literata'], ['Sofia Sans', 'Sofia Sans'], ['Arial', 'Arial'], ['Times New Roman', 'Times New Roman'], ['Calibri', 'Calibri']]
+const COLORS = ['#17233f', '#c8202f', '#1b4fae', '#007f68', '#a85400', '#6a4ce2']
+export const readFile = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f) })
+
+function Bar({ ed }) {
+  const s = useEditorState({ editor: ed, selector: ({ editor: e }) => ({
+    b: e.isActive('bold'), i: e.isActive('italic'), u: e.isActive('underline'), s: e.isActive('strike'), ul: e.isActive('bulletList'), ol: e.isActive('orderedList'), tl: e.isActive('taskList'), tb: e.isActive('table'), h: [1, 2, 3].find(l => e.isActive('heading', { level: l })) || 0,
+    z: e.isActive('zak') ? e.getAttributes('zak').kind : '', al: ['center', 'right', 'justify'].find(a => e.isActive({ textAlign: a })) || 'left', undo: e.can().undo(), redo: e.can().redo(), font: e.getAttributes('textStyle').fontFamily || '', size: e.getAttributes('textStyle').fontSize || '', color: e.getAttributes('textStyle').color || COLORS[0] }) })
+  const c = () => ed.chain().focus()
+  const B = ({ icon: Ic, label, on, ...p }) => <button className={on ? 'on' : ''} aria-pressed={on} title={label} aria-label={label} onMouseDown={e => e.preventDefault()} {...p}><Ic size={18} /></button>
+  const pic = async () => { for (const f of await window.api.pick({ name: 'Obrazy', ext: ['png', 'jpg', 'jpeg', 'gif', 'webp'], multi: true })) c().setImage({ src: await readFile(new Blob([f.data], { type: 'image/' + f.name.split('.').pop().toLowerCase().replace('jpg', 'jpeg') })) }).run() }
+  const ins = (type, attrs, content) => c().insertContent({ type, attrs, content }).run()
+  return <div className="toolbar" role="toolbar" aria-label="Formatowanie">
+    <div className="tg"><B icon={I.Undo2} label="Cofnij (Ctrl+Z)" disabled={!s.undo} onClick={() => c().undo().run()} /><B icon={I.Redo2} label="Ponów (Ctrl+Y)" disabled={!s.redo} onClick={() => c().redo().run()} /></div>
+    <div className="tg">
+      <select aria-label="Styl" value={s.h} onChange={e => (+e.target.value ? c().setHeading({ level: +e.target.value }).run() : c().setParagraph().run())}><option value="0">Tekst</option><option value="1">Tytuł</option><option value="2">Dział</option><option value="3">Podpunkt</option></select>
+      <select aria-label="Krój pisma" value={s.font} onChange={e => (e.target.value ? c().setFontFamily(e.target.value).run() : c().unsetFontFamily().run())}>{FONTS.map(f => <option key={f[0]} value={f[0]}>{f[1]}</option>)}</select>
+      <select aria-label="Rozmiar" value={s.size} onChange={e => (e.target.value ? c().setFontSize(e.target.value).run() : c().unsetFontSize().run())}><option value="">Rozmiar</option>{[12, 14, 16, 18, 20, 24, 30, 36].map(x => <option key={x} value={x + 'px'}>{x}</option>)}</select>
+    </div>
+    <div className="tg"><B icon={I.Bold} label="Pogrubienie (Ctrl+B)" on={s.b} onClick={() => c().toggleBold().run()} /><B icon={I.Italic} label="Kursywa (Ctrl+I)" on={s.i} onClick={() => c().toggleItalic().run()} /><B icon={I.Underline} label="Podkreślenie (Ctrl+U)" on={s.u} onClick={() => c().toggleUnderline().run()} /><B icon={I.Strikethrough} label="Przekreślenie" on={s.s} onClick={() => c().toggleStrike().run()} />
+      <span className="inks">{COLORS.map(x => <button key={x} title="Kolor tekstu" aria-label={`Kolor tekstu ${x}`} className={s.color === x ? 'on' : ''} style={{ background: x }} onMouseDown={e => e.preventDefault()} onClick={() => (x === COLORS[0] ? c().unsetColor().run() : c().setColor(x).run())} />)}</span></div>
+    <div className="tg markers">{Object.entries(ZAK).map(([k, l], i) => <button key={k} className={`mk k-${k} ${s.z === k ? 'on' : ''}`} aria-pressed={s.z === k} title={`${l} (Alt+${i + 1})`} onMouseDown={e => e.preventDefault()} onClick={() => c().zakresl(k).run()}>{l}</button>)}</div>
+    <div className="tg"><B icon={I.List} label="Punktory" on={s.ul} onClick={() => c().toggleBulletList().run()} /><B icon={I.ListOrdered} label="Numerowanie" on={s.ol} onClick={() => c().toggleOrderedList().run()} /><B icon={I.ListChecks} label="Lista kontrolna" on={s.tl} onClick={() => c().toggleTaskList().run()} />
+      {[['left', I.TextAlignStart, 'Do lewej'], ['center', I.TextAlignCenter, 'Wyśrodkuj'], ['right', I.TextAlignEnd, 'Do prawej'], ['justify', I.TextAlignJustify, 'Wyjustuj']].map(([a, Ic, l]) => <B key={a} icon={Ic} label={l} on={s.al === a} onClick={() => c().setTextAlign(a).run()} />)}</div>
+    <div className="tg"><B icon={I.Table2} label="Wstaw tabelę" onClick={() => c().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()} /><B icon={I.ImagePlus} label="Wstaw obraz" onClick={pic} /><B icon={I.ChartColumn} label="Wstaw wykres" onClick={() => ins('wykres', { kind: 'slupki', title: '', unit: '', rows: [['', ''], ['', ''], ['', '']] })} /><B icon={I.Network} label="Wstaw mapę myśli" onClick={() => ins('mapa', { kind: 'mapa', title: '', text: 'Temat\n  Pierwsza gałąź\n    Szczegół\n  Druga gałąź' })} /><B icon={I.ArrowDownNarrowWide} label="Wstaw schemat krok po kroku" onClick={() => ins('mapa', { kind: 'schemat', title: '', text: 'Pierwszy krok\nDrugi krok\nTrzeci krok' })} /><B icon={I.Milestone} label="Wstaw oś czasu" onClick={() => ins('mapa', { kind: 'os', title: '', text: '1997 | Uchwalenie Konstytucji RP' })} />
+      <select aria-label="Wstaw ramkę" value="" onChange={e => ins('ramka', { kind: e.target.value, title: e.target.value === 'def' || e.target.value === 'art' ? '' : RAMKI[e.target.value][0] }, [{ type: 'paragraph' }])}><option value="" disabled>Ramka</option>{Object.entries(RAMKI).map(([k, v]) => <option key={k} value={k}>{v[0]}</option>)}</select></div>
+    {s.tb && <div className="tg table-tools"><button onClick={() => c().addRowAfter().run()}>+ wiersz</button><button onClick={() => c().addColumnAfter().run()}>+ kolumna</button><button onClick={() => c().deleteRow().run()}>Usuń wiersz</button><button onClick={() => c().deleteColumn().run()}>Usuń kolumnę</button><button onClick={() => c().mergeOrSplit().run()}>Scal lub podziel</button><button onClick={() => c().deleteTable().run()}>Usuń tabelę</button></div>}
+  </div>
+}
+
+function HideBar({ ed, kinds, setKinds, shown, setShown, onEnd }) {
+  const list = spots(ed.state.doc, kinds), rest = list.filter(x => !shown.has(x.id)), next = () => { const x = rest[0]; if (!x) return; setShown(new Set([...shown, x.id])); const el = document.querySelector(`[data-zas="${x.id}"]`); el?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
+  useEffect(() => { setHide(ed, { list, shown }); return () => {} }, [kinds, shown])
+  useEffect(() => { const f = e => { if (/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)) return; if (e.key === ' ') { e.preventDefault(); next() } if (e.key === 'Escape') onEnd() }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f) })
+  return <div className="toolbar hidebar" role="toolbar" aria-label="Zasłanianie"><b><I.EyeOff size={18} /> Odkryte {list.length - rest.length} z {list.length}</b><span className="hint">Spacja odkrywa kolejną</span><span className="tg markers">{Object.entries(ZAK).map(([k, l]) => <button key={k} className={`mk k-${k} ${kinds.includes(k) ? '' : 'out'}`} aria-pressed={kinds.includes(k)} title={kinds.includes(k) ? `Nie zasłaniaj: ${l}` : `Zasłaniaj: ${l}`} onClick={() => setKinds(kinds.includes(k) ? kinds.filter(x => x !== k) : [...kinds, k])}>{l}</button>)}</span><span className="sp" /><button onClick={() => setShown(new Set(list.map(x => x.id)))}>Odkryj wszystko</button><button onClick={() => setShown(new Set())}>Zasłoń od nowa</button><button className="end" onClick={onEnd}>Zakończ</button></div>
+}
+
+export default function Editor({ note }) {
+  const [hide, setHid] = useState(false), [kinds, setKinds] = useState(Object.keys(ZAK)), [shown, setShown] = useState(new Set())
+  const page = useRef(), [vers, setVers] = useState(false), [heads, setHeads] = useState([]), [words, setWords] = useState(0), [ren, setRen] = useState(false), file = useDesk()?.[note.id]?.file
+  const outline = ed => { const h = []; ed.state.doc.descendants((n, pos) => { if (n.type.name === 'heading') h.push({ t: n.textContent, l: n.attrs.level, pos }); return n.type.name === 'doc' }); setHeads(h); setWords((ed.state.doc.textBetween(0, ed.state.doc.content.size, ' ', ' ').match(/[\p{L}\d]+/gu) || []).length) }
+  const images = (view, files, pos) => { const im = [...(files || [])].filter(f => f.type.startsWith('image/')); if (!im.length) return false; im.forEach(async f => { const n = view.state.schema.nodes.image.create({ src: await readFile(f) }); view.dispatch(pos != null ? view.state.tr.insert(pos, n) : view.state.tr.replaceSelectionWith(n)) }); return true }
+  const ed = useEditor({ extensions: [...extensions, Refs.configure({ law: () => lawOfSubject(get().notes.find(n => n.id === note.id)?.subject || '') }), Hide.configure({ onTap: id => setShown(s => { const x = new Set(s); x.has(id) ? x.delete(id) : x.add(id); return x }) })], content: note.doc, shouldRerenderOnTransaction: false,
+    editorProps: { attributes: { class: 'paper', spellcheck: 'true', lang: 'pl' }, handlePaste: (v, e) => !e.clipboardData.getData('text/html') && images(v, e.clipboardData.files), handleDrop: (v, e) => images(v, e.dataTransfer?.files, v.posAtCoords({ left: e.clientX, top: e.clientY })?.pos) },
+    onCreate: ({ editor }) => outline(editor), onUpdate: ({ editor }) => { editNote(note.id, { doc: editor.getJSON() }); outline(editor) } }, [note.id])
+  useEffect(() => { ed && refreshRefs(ed) }, [ed, note.subject])
+  const hiding = on => { if (on && !spots(ed.state.doc, Object.keys(ZAK)).length) return toast('Nie ma czego zasłonić. Zakreśl pojęcia albo pozwól, żeby program zrobił to za Ciebie.', { label: 'Popraw notatkę', run: () => go('popraw', { id: note.id }) }); setShown(new Set()); ed.setEditable(!on, false); if (!on) setHide(ed, null); setHid(on) }
+  const share = async () => { try { ensureQuestions(note.id); const n = cur(), p = await window.api.saveAs({ name: n.title, ext: 'apupit', data: pack(n) }); if (p) toast(`Paczka gotowa: ${p}. Wyślij ją komuś, kto ma apupit.`) } catch (e) { toast('Nie udało się zapisać paczki: ' + e.message) } }
+  const map = useMemo(() => sections(note), [note.questions]), byHead = t => map.find(s => fold(s.sec) === fold(t.replace(/^\d+[.)]\s*/, '')))
+  const jump = pos => { const e = ed.view.nodeDOM(pos); e?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+  const cur = () => get().notes.find(n => n.id === note.id)
+  const save = async kind => {
+    try {
+      const n = cur(), data = kind === 'pdf' ? 'pdf' : kind === 'docx' ? await (await exportDocx(n.title, n.doc)).arrayBuffer() : toNB(n.doc).text
+      const p = await window.api.saveAs({ name: n.title, ext: kind, data }); if (p) toast('Zapisano: ' + p)
+    } catch (e) { toast('Nie udało się zapisać pliku: ' + e.message) }
+  }
+  const restore = v => { const n = cur(); editNote(note.id, { ...snapshot(n, 'Przed przywróceniem'), doc: v.doc }); ed.commands.setContent(v.doc, { emitUpdate: false }); outline(ed); setVers(false); toast('Przywrócono wcześniejszą wersję') }
+  const p = noteLevel(note), due = dueCount(note)
+  if (!ed) return null
+  return <div className="editor">
+    <header className="ed-head"><button className="ghost" title="Wszystkie notatki" onClick={() => go('notatki')}><I.ArrowLeft size={20} /></button>
+      <input className="title" value={note.title} aria-label="Tytuł notatki" onChange={e => editNote(note.id, { title: e.target.value, nameBy: 'ja' })} onBlur={e => e.target.value.trim() || renameNote(note.id, '')} /><button className="ghost" title="Zmień nazwę" onClick={() => setRen(true)}><I.Pencil size={18} /></button>
+      <input className="subj" list="przedmioty" placeholder="Przedmiot" aria-label="Przedmiot" value={note.subject} onChange={e => editNote(note.id, { subject: e.target.value })} /><datalist id="przedmioty">{Object.keys(SUBJECTS).map(s => <option key={s} value={s} />)}</datalist>
+      <button className="btn" disabled={hide} title="Zakreślone pojęcia znikną, a Ty je odkrywasz" onClick={() => hiding(true)}><I.EyeOff size={18} /> Zasłoń</button>
+      <button className="btn primary" onClick={() => go('popraw', { id: note.id })}><I.Highlighter size={18} /> Popraw notatkę</button>
+      <button className="btn" onClick={() => go('quiz', { id: note.id })}><I.BrainCircuit size={18} /> Zrób quiz</button></header>
+    {hide ? <HideBar ed={ed} kinds={kinds} setKinds={setKinds} shown={shown} setShown={setShown} onEnd={() => hiding(false)} /> : <Bar ed={ed} />}
+    <div className="ed-body"><div className={`desk-area ${hide ? 'hiding' : ''}`} ref={page}><EditorContent editor={ed} /></div>
+      <aside className="ed-side">
+        <section><h3>Poziom nauki: {levelName(p)}</h3><Know n={note} />{due > 0 && <p className="hint">Pytania do powtórki: {due}</p>}</section>
+        <section className="wk"><h3>Mapa słabych punktów</h3>{map.length ? <>{[...map].sort((a, b) => a.p - b.p).slice(0, 6).map(s => <button key={s.sec} className="srow" title={`${KOLOR[s.k]}. Kliknij, żeby poćwiczyć ten dział`} onClick={() => go('quiz', { id: note.id, sec: s.sec })}><i className={`w-${s.k}`} /><span>{s.sec}</span><b>{s.seen ? `${s.p}%` : 'nowe'}</b></button>)}{map.length > 6 && <p className="hint">Pokazuję 6 najsłabszych z {map.length}. Kolory wszystkich są w spisie treści.</p>}</> : <button className="link" onClick={() => ensureQuestions(note.id)}><I.Map size={16} /> Pokaż mapę</button>}</section>
+        <section className="toc"><h3>Spis treści</h3>{heads.length ? heads.map((h, i) => { const s = byHead(h.t); return <button key={i} className={`l${h.l}`} onClick={() => jump(h.pos)}>{s && <i className={`dot w-${s.k}`} title={KOLOR[s.k]} />}{h.t || 'Bez tytułu'}</button> }) : <p className="hint">Użyj stylu „Dział”, a rozdziały pojawią się tutaj.</p>}</section>
+        <section className="acts"><h3>Na pulpicie</h3>{get().db.settings.desk ? <><p className="hint file">{file ? file.replace(/\\/g, ' / ') : 'Plik Worda pojawi się za chwilę.'}</p><button className="link" onClick={() => window.api.deskOpen(note.id)}><I.FolderOpen size={16} /> Pokaż w folderze</button></> : <p className="hint">Wyłączone w Ustawieniach.</p>}<h3>Zapisz jako</h3><div className="row"><button className="btn small" onClick={() => save('docx')}>Word</button><button className="btn small" onClick={() => save('pdf')}>PDF</button><button className="btn small" onClick={() => save('md')}>Tekst</button></div>
+          <button className="link" onClick={() => go('sciaga', { id: note.id })}><I.ScrollText size={16} /> Ściąga na jedną stronę</button><button className="link" onClick={share}><I.Package size={16} /> Paczka dla znajomych</button><button className="link" onClick={() => setVers(true)}><I.History size={16} /> Wcześniejsze wersje ({note.versions?.length || 0})</button><button className="link danger" onClick={() => removeNote(note.id)}><I.Trash2 size={16} /> Usuń notatkę</button><p className="hint">{words.toLocaleString('pl-PL')} słów. Zmiany zapisują się same.</p></section>
+      </aside></div>
+    {ren && <RenameNote note={note} onSave={t => renameNote(note.id, t)} onClose={() => setRen(false)} />}
+    {vers && <Dialog title="Wcześniejsze wersje" onClose={() => setVers(false)}>{note.versions?.length ? <ul className="plain">{note.versions.map((v, i) => <li key={i}><span><b>{v.label}</b><br /><small>{new Date(v.at).toLocaleString('pl-PL')}</small></span><button className="btn small" onClick={() => restore(v)}>Przywróć</button></li>)}</ul> : <p>Program zapisze tu kopię za każdym razem, gdy zastąpisz notatkę poprawioną wersją.</p>}</Dialog>}
+  </div>
+}

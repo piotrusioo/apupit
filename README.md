@@ -1,0 +1,48 @@
+![apupit](build/baner.png)
+
+# apupit
+
+Program na Windowsa dla studentów prawa, którzy uczą się oczami. Piszesz jak w Wordzie, a z notatki robią się kolory, tabele, wykresy i quizy.
+
+**[Pobierz najnowszą wersję](https://github.com/piotrusioo/apupit/releases/latest)** (plik `apupit-Instalator-….exe`)
+
+Windows może ostrzec przed uruchomieniem, bo instalator nie ma płatnego podpisu. Kliknij „Więcej informacji”, a potem „Uruchom mimo to”. Kolejne wersje pobierzesz w programie: Ustawienia, „Sprawdź aktualizację”.
+
+## Co potrafi
+
+- **Notatki.** Edytor jak Word, wczytuje i zapisuje `.docx`, zapisuje też PDF. „Popraw notatkę” układa tekst i zaznacza pojęcia, przepisy, liczby i wyjątki. Niczego nie dopisuje od siebie.
+- **Klikalne przepisy.** Kliknij „art. 415 k.c.”, a zobaczysz jego treść. W środku są Konstytucja, Kodeks cywilny i Kodeks karny.
+- **Quizy i egzamin próbny.** Pytania powstają z Twoich notatek. Egzamin jest na czas i kończy się oceną od 2 do 5.
+- **Plan do egzaminu.** Podajesz datę, dostajesz porcję na każdy dzień i odpowiedź, czy zdążysz.
+- **Kazusy.** Stan faktyczny, przepis, zastosowanie, wniosek.
+- **Książki.** Dodajesz własny PDF albo Word, szukasz frazy i robisz notatkę z wybranych stron.
+- **Do powtórek.** Zasłanianie notatki, mapa słabych punktów, ściąga na jedną stronę, tryb skupienia, kalendarz i przypomnienia.
+
+![Kazus krok po kroku](docs/kazus.png)
+
+![Książki](docs/ksiazki.png)
+
+Im dłuższa seria nauki, tym szczęśliwszy kotek:
+
+![Humory kotka](docs/kotki.png)
+
+## Prywatność
+
+Notatki zostają na Twoim komputerze: w `%APPDATA%\apupit` i jako pliki Worda w folderze na pulpicie. Program działa bez konta. Z internetem łączy się, żeby sprawdzić aktualizację. Jeśli dodasz własny klucz API Anthropic i użyjesz funkcji AI, wyśle do Anthropic treść, nad którą ma pracować.
+
+## Zanim zaufasz
+
+Teksty ustaw pochodzą z Kancelarii Sejmu: KC i KK z listopada 2026, Konstytucja ze stycznia 2015. Przed egzaminem sprawdź aktualność w [ISAP](https://isap.sejm.gov.pl). Kazusy są uproszczone i służą do nauki, to nie porady prawne.
+
+## Dla programistów
+
+Potrzebny Node.js 24.
+
+```
+npm install
+npm start      # uruchamia program
+npm test       # testy
+npm run dist   # instalator w folderze release
+```
+
+Nowa wersja: zmień `version` w `package.json` i `package-lock.json`, opisz zmiany w `build/release-notes.md` i wyślij tag, np. `v1.2.1`. Instalator zbuduje i opublikuje GitHub Actions.

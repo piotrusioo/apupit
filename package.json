@@ -1,0 +1,100 @@
+{
+  "name": "apupit",
+  "productName": "apupit",
+  "version": "1.2.0",
+  "description": "Notatki, quizy i kalendarz dla studentów prawa",
+  "author": "piotrusioo",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "homepage": "https://github.com/piotrusioo/apupit",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/piotrusioo/apupit.git"
+  },
+  "scripts": {
+    "build": "vite build",
+    "start": "vite build && electron .",
+    "test": "node --test test/",
+    "icon": "electron build/make-icon.cjs",
+    "dist": "vite build && electron-builder --win --publish never",
+    "release": "vite build && electron-builder --win --publish always"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "@fontsource/literata": "^6.0.3",
+    "@fontsource/sofia-sans": "^6.0.1",
+    "@fontsource/sofia-sans-condensed": "^6.0.1",
+    "@tiptap/extension-highlight": "^3.35.3",
+    "@tiptap/extension-image": "^3.35.3",
+    "@tiptap/extension-list": "^3.35.3",
+    "@tiptap/extension-table": "^3.35.3",
+    "@tiptap/extension-text-align": "^3.35.3",
+    "@tiptap/extension-text-style": "^3.35.3",
+    "@tiptap/extensions": "^3.35.3",
+    "@tiptap/pm": "^3.35.3",
+    "@tiptap/react": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
+    "@vitejs/plugin-react": "^6.4.0",
+    "docx": "^9.22.0",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "jszip": "^3.10.2",
+    "lucide-react": "^1.97.0",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.6"
+  },
+  "build": {
+    "appId": "pl.apupit.app",
+    "productName": "apupit",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**",
+      "electron/**",
+      "package.json"
+    ],
+    "fileAssociations": [
+      {
+        "ext": "apupit",
+        "name": "Paczka apupit",
+        "description": "Notatka z quizem z programu apupit"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "apupit-Instalator-${version}.${ext}",
+      "language": "1045",
+      "shortcutName": "apupit"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "piotrusioo",
+        "repo": "apupit",
+        "releaseType": "release"
+      }
+    ]
+  }
+}
