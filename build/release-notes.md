@@ -1,4 +1,4 @@
-Nowości w 1.3.1:
+Nowości w 1.3.2:
 
 - Zwierzak do wyboru: kotek w kocyku, chomik w panice, kot w szoku albo kot zakochany. Żyje z Twojej nauki i dostaje za nią ubrania
 - Notatki i quizy z prezentacji PowerPoint (`.pptx`)
