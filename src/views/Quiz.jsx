@@ -2,7 +2,7 @@ import { Presentation } from 'lucide-react'
 import { pickSlides } from '../lib/import.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import * as I from 'lucide-react'
-import { useStore, go, ensureQuestions, editNote, get, logAnswer, toast, saveQuiz, editQuiz, removeQuiz } from '../store.js'
+import { useStore, go, ensureQuestions, editNote, earn, get, logAnswer, toast, saveQuiz, editQuiz, removeQuiz } from '../store.js'
 import { answer, dueCount, isDue, iso, nextGoal, noteLevel, plural, qLevel, seenPct, streak } from '../lib/learn.js'
 import { closeEnough, mergeQuestions, shuffle } from '../lib/quiz.js'
 import { quizPrompt, readQuiz } from '../lib/ai.js'
@@ -10,6 +10,8 @@ import { toNB } from '../lib/nb.js'
 import { quizName } from '../lib/names.js'
 import { Level, Dialog, Tag, Desk, Know, Rename, Streak } from '../ui.jsx'
 import { AiBox } from './Improve.jsx'
+import { Zywy, react } from '../cat.jsx'
+import { usePet } from '../ui-pet.jsx'
 import kotek from '../img/kotek.jpg'
 import Exam, { liveExam, startExam } from './Exam.jsx'
 import { planFor } from './Plan.jsx'
@@ -62,9 +64,9 @@ export default function Quiz({ view }) {
 function Run({ run, onEnd, again, back }) {
   const [i, setI] = useState(0), [got, setGot] = useState(null), [res, setRes] = useState([]), [text, setText] = useState(''), nextB = useRef()
   const x = run.list[i], done = i >= run.list.length
-  const grade = (ok, given) => { if (got) return; setGot({ ok, given }); setRes([...res, { ...x, ok, given }]); editNote(x.nid, n => ({ questions: n.questions.map(q => (q.id === x.q.id ? answer(q, ok) : q)) })); logAnswer(); if (x.q.type === 'fiszka' || x.q.type === 'kazus') next() }
+  const grade = (ok, given) => { if (got) return; setGot({ ok, given }); setRes([...res, { ...x, ok, given }]); editNote(x.nid, n => ({ questions: n.questions.map(q => (q.id === x.q.id ? answer(q, ok) : q)) })); logAnswer(); earn(ok === true ? 2 : ok ? 1 : 0); react(ok ? 'tak' : 'nie'); if (x.q.type === 'fiszka' || x.q.type === 'kazus') next() }
   const next = () => { setGot(null); setText(''); setI(i + 1) }
-  const [show, setShow] = useState(false)
+  const [show, setShow] = useState(false), pet = usePet()
   useEffect(() => { setShow(false) }, [i])
   useEffect(() => { got && nextB.current?.focus() }, [got])
   useEffect(() => { const f = e => { if (done || /TEXTAREA|INPUT/.test(e.target.tagName)) return; const k = +e.key; if (!got && /abcd|tf/.test(x.q.type) && k >= 1 && k <= x.opts.length) grade(x.opts[k - 1] === x.q.answer, x.opts[k - 1]) }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f) })
@@ -72,13 +74,13 @@ function Run({ run, onEnd, again, back }) {
   let combo = 0; while (combo < res.length && res[res.length - 1 - combo].ok === true) combo++
   if (done) {
     const good = res.filter(r => r.ok === true).length, bad = res.filter(r => r.ok !== true), ids = Object.keys(run.before)
-    return <div className="page result"><h1>{good} z {res.length} dobrze</h1>{res.length >= 5 && good / res.length < 0.3 && <div className="cat small"><img src={kotek} alt="Smutny kotek zawinięty w kocyk" /><p>Kotek w Ciebie wierzy. Powtórz błędy i będzie lepiej.</p></div>}{ids.map(id => { const n = get().notes.find(z => z.id === id); if (!n) return null; const now = noteLevel(n), df = now - run.before[id], g = nextGoal(n); return <div className="lv" key={id}><b>{n.title}</b><Level p={now} big /><span className="hint">{df > 0 ? `+${df} punktów` : df < 0 ? `${df} punktów` : 'bez zmian'}{g && <><br />ok. {g.left} do „{g.name}”</>}</span></div> })}<section className="panel"><Streak /></section>
+    return <div className="page result"><h1>{good} z {res.length} dobrze</h1>{good > 0 && <p className="zarobek"><I.Coins size={18} /> +{res.reduce((a, r) => a + (r.ok === true ? 2 : r.ok ? 1 : 0), 0)} dla {pet.name} <button className="inline" onClick={() => go('pokoj')}>Do pokoju</button></p>}{res.length >= 5 && good / res.length < 0.3 && <div className="cat small"><img src={kotek} alt="Smutny kotek zawinięty w kocyk" /><p>Kotek w Ciebie wierzy. Powtórz błędy i będzie lepiej.</p></div>}{ids.map(id => { const n = get().notes.find(z => z.id === id); if (!n) return null; const now = noteLevel(n), df = now - run.before[id], g = nextGoal(n); return <div className="lv" key={id}><b>{n.title}</b><Level p={now} big /><span className="hint">{df > 0 ? `+${df} punktów` : df < 0 ? `${df} punktów` : 'bez zmian'}{g && <><br />ok. {g.left} do „{g.name}”</>}</span></div> })}<section className="panel"><Streak /></section>
       <div className="row">{bad.length > 0 && <button className="btn primary" onClick={() => again(bad.map(b => ({ nid: b.nid, q: get().notes.find(n => n.id === b.nid).questions.find(q => q.id === b.q.id) })))}><I.RotateCcw size={17} /> Powtórz błędy ({bad.length})</button>}<button className="btn" onClick={onEnd}>Nowy quiz</button><button className="btn" onClick={() => go(back || 'start')}>{back ? 'Wróć do planu' : 'Na pulpit'}</button></div>
       {bad.length > 0 && <section className="panel"><h2>Do poprawy</h2>{bad.map((b, k) => <div className="miss" key={k}><b>{b.q.q}</b><p className="pre">{b.q.answer}</p></div>)}</section>}</div>
   }
   const law = lawOfSubject(get().notes.find(n => n.id === x.nid)?.subject || ''), q = x.q, open = q.type === 'fiszka' || q.type === 'kazus'
   return <div className="page run"><div className="prog"><button className="ghost" title="Zakończ quiz" onClick={() => (res.length ? setI(run.list.length) : onEnd())}><I.X size={20} /></button><progress max={run.list.length} value={i} aria-label="Postęp quizu" />{combo > 1 && <span className="combo" role="status"><I.Flame size={18} /> {combo} z rzędu</span>}<span>{i + 1} z {run.list.length}</span></div>
-    <article className="qcard"><p className="hint">{NAMES[q.type]}{q.sec && ` (${q.sec})`}</p><h1 className={q.q.length > 140 ? 'long' : ''}>{q.q}</h1>
+    <div className="kibic" aria-hidden="true"><Zywy m={pet.m} w={84} /></div><article className="qcard"><p className="hint">{NAMES[q.type]}{q.sec && ` (${q.sec})`}</p><h1 className={q.q.length > 140 ? 'long' : ''}>{q.q}</h1>
       {/abcd|tf/.test(q.type) && <div className="opts">{x.opts.map((o, k) => <button key={k} disabled={!!got} className={got ? (o === q.answer ? 'good' : o === got.given ? 'bad' : '') : ''} onClick={() => grade(o === q.answer, o)}><kbd>{k + 1}</kbd><span>{o}</span>{got && o === q.answer && <I.Check size={20} aria-label="Poprawna" />}{got && o === got.given && o !== q.answer && <I.X size={20} aria-label="Twoja odpowiedź" />}</button>)}</div>}
       {q.type === 'wpisz' && !got && <form className="row" onSubmit={e => { e.preventDefault(); text.trim() && grade(closeEnough(text, q.answer), text) }}><input autoFocus value={text} onChange={e => setText(e.target.value)} aria-label="Twoja odpowiedź" /><button className="btn primary">Sprawdź</button><button type="button" className="btn" onClick={() => grade(false, '')}>Nie wiem</button></form>}
       {open && (!show ? <button className="btn primary" autoFocus onClick={() => setShow(true)}>Pokaż odpowiedź</button> : <><div className="ans pre"><LawText def={law}>{q.answer}</LawText></div><div className="row"><button className="btn bad" onClick={() => grade(false)}>Nie umiem</button><button className="btn" onClick={() => grade('prawie')}>Prawie</button><button className="btn good" onClick={() => grade(true)}>Umiem</button></div></>)}

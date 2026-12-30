@@ -97,7 +97,7 @@ export function Kotek({ m = 0, w = 160, on, kind, act, still, food }) {
         {D.arms(p)}
         {m === 4 && <g><path d="M88 152l10 22 7-6 7 6 10-22" fill="#c8202f" /><circle cx="105" cy="178" r="14" fill="#ffd23c" stroke="#b48a00" strokeWidth="2.5" /><text x="105" y="184" textAnchor="middle" fontSize="17" fontWeight="800" fill="#6b5000">§</text></g>}
       </g>
-      {a === 'je' && food && <g className="kes"><g transform="translate(87 116)">{food}</g></g>}
+      {a === 'je' && food && <g className="kes"><g transform="translate(74 108) scale(1.7)">{food}</g></g>}
     </g>
     {!down && ((k === 'amant' && m >= 1 && !a) || a === 'glask') && <Fly n={a === 'glask' ? 5 : 2} />}
     {a === 'tak' && <g className="iskry" fill="#f2b90f">{[[28, 60], [182, 56], [18, 118], [190, 116]].map(([x, y], i) => <path key={i} transform={`translate(${x} ${y})`} d="M0-11l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" />)}</g>}

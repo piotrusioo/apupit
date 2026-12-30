@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import * as I from 'lucide-react'
-import { get, go, logAnswer, setDb, toast, useStore } from '../store.js'
+import { earn, get, go, logAnswer, setDb, toast, useStore } from '../store.js'
 import { draw, mix, numbers, oral, pairId, pairQuiz, pairsPrompt, readPairs, sequences, similar, terms } from '../lib/drill.js'
 import { fold, shuffle } from '../lib/quiz.js'
 import { grade } from '../lib/plan.js'
@@ -8,6 +8,8 @@ import { plural } from '../lib/learn.js'
 import { uid } from '../lib/inline.js'
 import { toNB } from '../lib/nb.js'
 import { Dialog } from '../ui.jsx'
+import { Zywy, react } from '../cat.jsx'
+import { usePet } from '../ui-pet.jsx'
 import { AiBox } from './Improve.jsx'
 
 const T = { liczby: 'Liczby i terminy', kolejnosc: 'Ułóż kolejność', pary: 'Nie myl z…', ustny: 'Egzamin ustny' }
@@ -23,14 +25,14 @@ export default function Drill({ view }) {
 
 // Pytanie z przyciskami: dobra odpowiedź sama idzie dalej, zła zatrzymuje się na wyjaśnieniu
 function Rounds({ k, list, onDone, ask, why, onEnd }) {
-  const [i, setI] = useState(0), [got, setGot] = useState(null), res = useRef([]), nb = useRef(), x = list[i], live = useRef(true)
+  const [i, setI] = useState(0), [got, setGot] = useState(null), res = useRef([]), nb = useRef(), pet = usePet(), x = list[i], live = useRef(true)
   useEffect(() => { live.current = true; return () => { live.current = false } }, [])
   const next = () => { if (!live.current) return; setGot(null); i + 1 < list.length ? setI(i + 1) : onDone(res.current) }
-  const pick = o => { if (got) return; const ok = o === x.answer; setGot(o); res.current.push({ ...x, ok, given: o }); logAnswer(); if (ok) setTimeout(next, 650) }
+  const pick = o => { if (got) return; const ok = o === x.answer; setGot(o); res.current.push({ ...x, ok, given: o }); logAnswer(); earn(ok ? 2 : 0); react(ok ? 'tak' : 'nie'); if (ok) setTimeout(next, 650) }
   useEffect(() => { got && got !== x.answer && nb.current?.focus() }, [got])
   useEffect(() => { const f = e => { const n = +e.key; if (n >= 1 && n <= x.opts.length) pick(x.opts[n - 1]) }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f) })
   return <div className="page run"><div className="prog"><button className="ghost" title="Zakończ" onClick={() => (res.current.length ? onDone(res.current) : onEnd())}><I.X size={20} /></button><progress max={list.length} value={i} aria-label="Postęp" /><span>{i + 1} z {list.length}</span></div>
-    <article className="qcard" key={i}><p className="hint">{T[k]}{x.sec && ` (${x.sec})`}</p><h1 className="long">{ask(x, got)}</h1>
+    <div className="kibic" aria-hidden="true"><Zywy m={pet.m} w={84} /></div><article className="qcard" key={i}><p className="hint">{T[k]}{x.sec && ` (${x.sec})`}</p><h1 className="long">{ask(x, got)}</h1>
       <div className="opts">{x.opts.map((o, n) => <button key={o} disabled={!!got} className={got ? (o === x.answer ? 'good' : o === got ? 'bad' : '') : ''} onClick={() => pick(o)}><kbd>{n + 1}</kbd><span>{o}</span>{got && o === x.answer && <I.Check size={20} aria-label="Poprawna" />}</button>)}</div>
       {got && got !== x.answer && <div className="fb no" role="status"><b>Źle</b>{why(x)}<button ref={nb} className="btn primary" onClick={next}>{i + 1 < list.length ? 'Dalej' : 'Zobacz wynik'}</button></div>}</article></div>
 }
@@ -57,7 +59,7 @@ function Order({ notes }) {
   const move = (a, b) => { if (ok || b < 0 || b >= list.length || a === b) return; const l = [...list]; l.splice(b, 0, l.splice(a, 1)[0]); setList(l) }
   if (!all.length) return <None k="kolejnosc">Nie widzę tu procedur. Dodaj do notatki listę numerowaną, na przykład etapy uchwalania ustawy.</None>
   if (at < 0) return <div className="page drill"><Head k="kolejnosc" />{[[true, 'Procedury i osie czasu'], [false, 'Inne listy numerowane']].map(([s, h]) => all.some(x => x.sure === s) && <section className="panel" key={h}><h2>{h}</h2>{!s && <p className="hint">Tu kolejność może nie mieć znaczenia. Wybierz te, w których ma.</p>}{all.map((x, i) => x.sure === s && <button className="srow" key={i} onClick={() => open(i)}><b>{x.head}</b><small>{x.items.length} {plural(x.items.length, 'krok', 'kroki', 'kroków')}{done.includes(i) && ', ułożone'}</small><I.ChevronRight size={18} /></button>)}</section>)}</div>
-  const x = all[at], check = () => { const good = list.filter((t, i) => t === x.items[i]).length; setOk({ good }); logAnswer(); if (good === list.length) setDone([...done, at]) }, rest = all.findIndex((z, i) => i > at && z.sure === x.sure)
+  const x = all[at], check = () => { const good = list.filter((t, i) => t === x.items[i]).length; setOk({ good }); logAnswer(); earn(good === list.length ? 3 : 0); if (good === list.length) setDone([...done, at]) }, rest = all.findIndex((z, i) => i > at && z.sure === x.sure)
   return <div className="page drill"><Head k="kolejnosc" /><section className="panel"><h2>{x.head}</h2><p className="hint">{ok ? `Na swoim miejscu: ${ok.good} z ${list.length}` : window.api.phone ? 'Przesuwaj strzałkami.' : 'Przeciągnij albo użyj strzałek.'}{x.more > 0 && ` Tu jest pierwszych 8 z ${x.more + 8}.`}</p>
     <ol className="ord">{list.map((t, i) => <li key={t} draggable={!ok} className={`${drag === i ? 'drag' : ''} ${ok ? (t === x.items[i] ? 'ok-r' : 'no-r') : ''}`} onDragStart={e => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t); setDrag(i) }} onDragOver={e => { if (drag < 0) return; e.preventDefault(); if (drag !== i) { move(drag, i); setDrag(i) } }} onDrop={e => e.preventDefault()} onDragEnd={() => setDrag(-1)}><b>{i + 1}</b><span>{t}</span>{ok ? t !== x.items[i] && <small>powinno być {x.items.indexOf(t) + 1}</small> : <><button className="ghost" title="W górę" disabled={!i} onClick={() => move(i, i - 1)}><I.ArrowUp size={18} /></button><button className="ghost" title="W dół" disabled={i === list.length - 1} onClick={() => move(i, i + 1)}><I.ArrowDown size={18} /></button></>}</li>)}</ol>
     <div className="row">{!ok ? <button className="btn primary" onClick={check}>Sprawdź</button> : <>{ok.good < list.length && <button className="btn primary" onClick={() => open(at)}>Jeszcze raz</button>}{rest >= 0 && <button className={`btn ${ok.good === list.length ? 'primary' : ''}`} onClick={() => open(rest)}>Następna</button>}</>}<button className="btn" onClick={() => setAt(-1)}>Lista</button></div></section>
@@ -92,7 +94,7 @@ function Oral({ notes }) {
   if (all.length < 3) return <None k="ustny">Za mało materiału na zestaw. Dodaj do notatki definicje albo listy.</None>
   if (!set) return <div className="page drill"><Head k="ustny" /><section className="panel"><h2>Trzy pytania, jak na prawdziwym egzaminie</h2><p>Losujesz zestaw i odpowiadasz na głos, na każde pytanie masz 2 minuty. Potem porównujesz z notatką i zaznaczasz, co udało się powiedzieć. Program niczego nie nagrywa.</p><button className="btn primary" autoFocus onClick={start}><I.Dices size={18} /> Losuj zestaw</button></section></div>
   if (i >= set.length) { const p = Math.round(res.reduce((a, b) => a + b, 0) / res.length), g = grade(p); return <div className="page drill"><Head k="ustny" /><section className="panel"><h2>Ocena: {g[0]} ({g[1]})</h2><p>Średnio {p}% tego, co jest w notatkach. To Twoja własna ocena, więc tyle warta, ile szczerości.</p>{set.map((x, k) => <div className="srow" key={k}><span>{x.q}</span><b>{res[k]}%</b></div>)}<div className="row"><button className="btn primary" onClick={start}><I.Dices size={18} /> Następny zestaw</button><button className="btn" onClick={back}>Koniec</button></div></section></div> }
-  const x = set[i], next = p => { setRes([...res, p]); logAnswer(); setI(i + 1); setSt('czekaj'); setTick([]); setLeft(LIMIT) }
+  const x = set[i], next = p => { setRes([...res, p]); logAnswer(); earn(p > 0 ? 2 : 0); setI(i + 1); setSt('czekaj'); setTick([]); setLeft(LIMIT) }
   return <div className="page drill"><Head k="ustny" /><section className="panel" key={i}><p className="hint">Pytanie {i + 1} z {set.length}</p><h2>{x.q}</h2>
     {st !== 'ocen' && <span className={`bigt ${left < 0 ? 'late' : ''}`} role="timer">{left < 0 ? '+' : ''}{mmss(left)}</span>}
     {st === 'czekaj' && <button className="btn primary" onClick={() => { t0.current = Date.now(); setSt('mow') }}><I.Mic size={18} /> Zaczynam mówić</button>}

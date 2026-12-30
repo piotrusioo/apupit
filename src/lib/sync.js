@@ -1,14 +1,16 @@
 // Łączenie na bieżąco: każda strona porównuje się z tym, co obie miały ostatnio (base), więc widać też usunięcia
-import { best, maxes, mergeNote, questions } from './merge.js'
+import { best, deep, maxes, mergeNote, questions } from './merge.js'
 export function hash(s) { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677) } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (b >>> 0).toString(36) + (a >>> 0).toString(36) }
-const h = x => hash(JSON.stringify(x ?? null)), memo = f => { const m = new WeakMap(); return n => m.get(n) || (m.set(n, f(n)), m.get(n)) }
+// kolejność pól i notatek bywa inna na każdym urządzeniu, więc nie może się liczyć jako zmiana
+const flat = (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(x => [x, v[x]])) : v)
+const h = x => hash(JSON.stringify(x ?? null, flat)), memo = f => { const m = new WeakMap(); return n => m.get(n) || (m.set(n, f(n)), m.get(n)) }
 const content = memo(n => h([n.title, n.subject, n.doc])), whole = memo(({ rev, qRev, ...n }) => h(n))
-const LISTS = ['events', 'tasks', 'kazusy', 'pary', 'quizzes'], KEYS = [...LISTS, 'days', 'focus', 'exams', 'cases', 'badges', 'pet', 'rekord', 'szafa']
+const LISTS = ['events', 'tasks', 'kazusy', 'pary', 'quizzes', 'zakupy'], KEYS = [...LISTS, 'monety', 'gra', 'pokoj', 'rekordGry', 'days', 'focus', 'exams', 'cases', 'badges', 'pet', 'rekord', 'szafa']
 export const pickDb = db => ({ ...Object.fromEntries(KEYS.map(k => [k, db[k]])), settings: { ubrania: db.settings.ubrania } })
 export const marks = notes => Object.fromEntries(notes.map(n => [n.id, whole(n)]))
-export const digest = ({ notes, db }) => h([marks(notes), pickDb(db)])
+export const digest = ({ notes, db }) => { const d = pickDb(db); for (const k of LISTS) d[k] = listMarks(d[k]); return h([marks(notes), d]) }
 const listMarks = l => Object.fromEntries((l || []).map(x => [x.id, h(x)]))
-export const snap = ({ notes, db }) => ({ notes: Object.fromEntries(notes.map(n => [n.id, content(n)])), ...Object.fromEntries(LISTS.map(k => [k, listMarks(db[k])])), cases: Object.fromEntries(Object.entries(db.cases || {}).map(([k, v]) => [k, h(v)])), pet: h(db.pet), ubrania: h(db.settings.ubrania) })
+export const snap = ({ notes, db }) => ({ notes: Object.fromEntries(notes.map(n => [n.id, content(n)])), ...Object.fromEntries(LISTS.map(k => [k, listMarks(db[k])])), cases: Object.fromEntries(Object.entries(db.cases || {}).map(([k, v]) => [k, h(v)])), pet: h(db.pet), pokoj: h(db.pokoj), ubrania: h(db.settings.ubrania) })
 
 // l, r: obie wersje (albo brak); b: skrót wspólnej wersji. Zwraca wersję do zostawienia lub undefined
 function three(l, r, b, sum, both) {
@@ -36,13 +38,13 @@ export function sync(local, inc, base) {
   const d = local.db, e = inc.db, B = base || {}, run = b => list(local.notes, inc.notes, b, content, note)
   let notes = run(B.notes), gone = local.notes.filter(n => !notes.some(x => x.id === n.id))
   if (gone.length > 3 && gone.length > local.notes.length / 2) { notes = run({}); gone = [] } // nagłe zniknięcie większości notatek to raczej awaria niż sprzątanie
-  const old = new Map(local.notes.map(n => [n.id, n])), focus = { ...e.focus }; for (const k in d.focus) focus[k] = maxes(d.focus[k], e.focus?.[k])
+  const old = new Map(local.notes.map(n => [n.id, n]))
   const badges = { ...e.badges }; for (const k in d.badges) badges[k] = Math.min(d.badges[k], badges[k] || Infinity)
   return { put: notes.filter(n => !old.has(n.id) || whole(old.get(n.id)) !== whole(n)), gone: gone.map(n => n.id), db: {
-    ...d, ...Object.fromEntries(LISTS.map(k => [k, list(d[k], e[k], B[k], h, k === 'quizzes' ? quiz : plain)])), focus, badges, days: maxes(d.days, e.days),
+    ...d, ...Object.fromEntries(LISTS.map(k => [k, list(d[k], e[k], B[k], h, k === 'quizzes' ? quiz : plain)])), focus: deep(d.focus, e.focus), monety: deep(d.monety, e.monety), gra: deep(d.gra, e.gra), rekordGry: Math.max(d.rekordGry || 0, e.rekordGry || 0), badges, days: maxes(d.days, e.days),
     cases: Object.fromEntries(list(byKey(d.cases), byKey(e.cases), B.cases, x => h(x.v), plain).map(x => [x.id, x.v])),
     exams: [...(d.exams || []), ...(e.exams || []).filter(x => !(d.exams || []).some(y => y.at === x.at))].sort((x, y) => y.at - x.at), szafa: [...new Set([...(d.szafa || []), ...(e.szafa || [])])],
-    pet: one(d.pet, e.pet, B.pet), rekord: best(d.rekord, e.rekord), settings: { ...d.settings, ubrania: one(d.settings.ubrania, e.settings?.ubrania, B.ubrania) || [] } } }
+    pet: one(d.pet, e.pet, B.pet), pokoj: Object.keys(d.pokoj || {}).length ? one(d.pokoj, e.pokoj, B.pokoj) : e.pokoj || {}, rekord: best(d.rekord, e.rekord), settings: { ...d.settings, ubrania: one(d.settings.ubrania, e.settings?.ubrania, B.ubrania) || [] } } }
 }
 // Po sieci lecą tylko notatki, których druga strona nie ma w tej samej postaci
 export const trim = (notes, has) => ({ all: marks(notes), notes: notes.filter(n => has[n.id] !== whole(n)) })

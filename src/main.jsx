@@ -24,6 +24,8 @@ import Awards, { stats } from './views/Awards.jsx'
 import { BADGES, CLOTHES } from './lib/plan.js'
 import { LawPop } from './ui-law.jsx'
 import Drill from './views/Drill.jsx'
+import Room from './views/Room.jsx'
+import Catch from './views/Catch.jsx'
 import Cards from './views/Cards.jsx'
 import { PetPicker } from './ui-pet.jsx'
 import { FocusBox } from './ui-focus.jsx'
@@ -31,7 +33,7 @@ import { useFocus } from './lib/focus.js'
 
 class Guard extends React.Component { state = {}; static getDerivedStateFromError(e) { return { e } } render() { return this.state.e ? <div className="page"><h1>Ten widok się wysypał</h1><p>Notatki są bezpieczne na dysku. Szczegóły: {String(this.state.e.message)}</p><button className="btn primary" onClick={() => { this.setState({ e: null }); go('start') }}>Wróć na pulpit</button></div> : this.props.children } }
 const NAV = [['start', 'Pulpit', I.LayoutDashboard], ['notatki', 'Notatki', I.NotebookText], ['quiz', 'Quiz', I.BrainCircuit], ['plan', 'Plan', I.Route]]
-const MORE = [['ksiazki', 'Książki', I.LibraryBig], ['kazusy', 'Kazusy', I.Gavel], ['kalendarz', 'Kalendarz', I.CalendarDays], ['odznaki', 'Odznaki', I.Medal], ['ustawienia', 'Ustawienia', I.Settings]]
+const MORE = [['pokoj', 'Zwierzak', I.PawPrint], ['ksiazki', 'Książki', I.LibraryBig], ['kazusy', 'Kazusy', I.Gavel], ['kalendarz', 'Kalendarz', I.CalendarDays], ['odznaki', 'Odznaki', I.Medal], ['ustawienia', 'Ustawienia', I.Settings]]
 const narrow = matchMedia('(max-width:720px)')
 function App() {
   const timer = useFocus(), small = useSyncExternalStore(f => (narrow.addEventListener('change', f), () => narrow.removeEventListener('change', f)), () => narrow.matches)
@@ -47,7 +49,7 @@ function App() {
     say([got.length && `${got.length === 1 ? 'Nowa odznaka' : 'Nowe odznaki'}: ${got.map(b => b[1]).join(', ')}`, neu.length && `${s.db.pet?.name || 'Zwierzak'} ma nowe ubranie: ${neu.map(c => c[1].toLowerCase()).join(', ')}`].filter(Boolean).join('. '), { label: 'Zobacz', run: () => go('odznaki') })
   }, [s.ready, s.db.days, s.db.exams, s.db.cases, s.db.focus, s.notes])
   if (!s.ready) return null
-  const note = view.id && s.notes.find(n => n.id === view.id), on = { notatka: 'notatki', popraw: 'notatki', sciaga: 'notatki', trening: 'quiz', fiszki: 'quiz' }[view.name] || view.name
+  const note = view.id && s.notes.find(n => n.id === view.id), on = { notatka: 'notatki', popraw: 'notatki', sciaga: 'notatki', trening: 'quiz', fiszki: 'quiz', gra: 'pokoj' }[view.name] || view.name
   const due = s.notes.reduce((a, n) => a + dueCount(n), 0), key = view.name + (view.id || '') + (view.date || '') + (view.sec || '') + (view.plan || '') + (view.exam || '') + (view.page || '') + (view.kind || '') + (view.due ? 'd' : '')
   const files = e => [...e.dataTransfer.types].includes('Files') && !['notatka', 'ksiazki'].includes(view.name)
   const drop = async e => { if (!files(e)) return; e.preventDefault(); setDrag(false); importFiles(await Promise.all([...e.dataTransfer.files].map(async f => ({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) })))) }
@@ -58,7 +60,7 @@ function App() {
     {small ? <nav className="tabs">{NAV.map(tab)}<button className={rest.some(x => x[0] === on) ? 'on' : ''} onClick={() => setMore(true)}><I.Ellipsis size={22} /><span>Więcej</span></button></nav> : <nav className="side">{logo}{[...NAV, null, ...(more || MORE.some(x => x[0] === on) ? MORE : [])].map(x => { if (!x) return <button key="wiecej" className="more" aria-expanded={more || MORE.some(x => x[0] === on)} onClick={() => setMore(!more)}><I.Ellipsis size={20} />Więcej</button>; const [k, l, Ic] = x; return <button key={k} className={on === k ? 'on' : ''} aria-current={on === k ? 'page' : undefined} onClick={() => go(k)}><Ic size={20} />{l}{k === 'quiz' && due > 0 && <em title="Pytania do powtórki">{due}</em>}{k === 'ustawienia' && /jest|gotowa/.test(s.update?.state) && <em title="Jest aktualizacja">1</em>}</button> })}<span className="sp" /><FocusBox />{/jest|gotowa/.test(s.update?.state) ? <button className="newv" onClick={() => go('ustawienia')}><I.Gift size={18} /> Nowa wersja {s.update.version}</button> : <small>Wersja {s.version}</small>}</nav>}
     {small && more && <Dialog title="Więcej" onClose={() => setMore(false)}><div className="moreg">{rest.map(tab)}</div>{!timer && <FocusBox />}</Dialog>}
     {small && timer && <div className="ftop"><FocusBox /></div>}
-    <main><Guard key={key}>{view.name === 'start' && <Home />}{view.name === 'notatki' && <Notes />}{view.name === 'notatka' && (note ? <Editor key={note.id} note={note} /> : <Notes />)}{view.name === 'popraw' && note && <Improve key={note.id} note={note} />}{view.name === 'ksiazki' && <Books view={view} />}{view.name === 'quiz' && <Quiz view={view} />}{view.name === 'kalendarz' && <Calendar view={view} />}{view.name === 'plan' && <Plan view={view} />}{view.name === 'kazusy' && <Cases />}{view.name === 'odznaki' && <Awards />}{view.name === 'trening' && <Drill view={view} />}{view.name === 'fiszki' && <Cards view={view} />}{view.name === 'sciaga' && note && <Sheet key={note.id} note={note} />}{view.name === 'ustawienia' && <Settings />}</Guard></main>
+    <main><Guard key={key}>{view.name === 'start' && <Home />}{view.name === 'notatki' && <Notes />}{view.name === 'notatka' && (note ? <Editor key={note.id} note={note} /> : <Notes />)}{view.name === 'popraw' && note && <Improve key={note.id} note={note} />}{view.name === 'ksiazki' && <Books view={view} />}{view.name === 'quiz' && <Quiz view={view} />}{view.name === 'kalendarz' && <Calendar view={view} />}{view.name === 'plan' && <Plan view={view} />}{view.name === 'kazusy' && <Cases />}{view.name === 'odznaki' && <Awards />}{view.name === 'pokoj' && <Room />}{view.name === 'gra' && <Catch />}{view.name === 'trening' && <Drill view={view} />}{view.name === 'fiszki' && <Cards view={view} />}{view.name === 'sciaga' && note && <Sheet key={note.id} note={note} />}{view.name === 'ustawienia' && <Settings />}</Guard></main>
     <LawPop />
     {drag && <div className="dropzone"><I.FileUp size={40} />Upuść notatki z Worda lub prezentację</div>}
     {!s.db.pet && !later && <PetPicker onClose={() => setLater(true)} />}
