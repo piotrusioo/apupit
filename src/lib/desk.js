@@ -9,7 +9,7 @@ const sig = n => [n.rev || 1, n.title, n.subject].join('|')
 export const deskFile = id => saved?.[id]?.file
 export function useDesk() { const [, f] = useState(); useEffect(() => { subs.add(f); return () => subs.delete(f) }, []); useStore(); return saved }
 async function run() {
-  if (!get().db.settings.desk) return
+  if (window.api.phone || !get().db.settings.desk) return
   saved ||= await window.api.deskStatus()
   for (const n of get().notes) {
     if (isEmpty(n.doc) || saved[n.id]?.sig === sig(n)) continue

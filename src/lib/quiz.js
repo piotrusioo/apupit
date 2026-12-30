@@ -73,13 +73,13 @@ export function facts(doc) {
   return F
 }
 
-const near = (n, y) => {
+export const near = (n, y) => {
   const v = +n, s = new Set()
   const steps = y ? [1, 2, 3, 4, 5, 7, 10] : v <= 10 ? [1, 2, 3, 4] : v <= 40 ? [2, 3, 5, 7] : v % 10 === 0 ? [10, 20, 30, 15] : [5, 10, 15, 20]
   for (const d of shuffle(steps.flatMap(x => [x, -x]))) if (v + d > 0) s.add(String(v + d))
   return [...s].slice(0, 3)
 }
-const mask = (body, term) => {
+export const mask = (body, term) => {
   let s = body
   for (const w of term.split(/[\s()/]+/).filter(w => w.length > 4)) s = s.replace(new RegExp(w.slice(0, Math.max(5, w.length - 3)).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\\p{L}]*', 'giu'), '…')
   return s

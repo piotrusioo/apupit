@@ -1,0 +1,13 @@
+import React, { useMemo, useState } from 'react'
+import * as I from 'lucide-react'
+import { get, go, toast } from '../store.js'
+import { cards, sheets } from '../lib/drill.js'
+export default function Cards({ view }) {
+  const notes = useMemo(() => get().notes.filter(n => (view.ids || []).includes(n.id)), []), all = useMemo(() => notes.flatMap(n => cards(n.doc)).map((c, id) => ({ ...c, id })), []), [off, setOff] = useState([]), [two, setTwo] = useState(true)
+  const list = all.filter(c => !off.includes(c.id)), pages = useMemo(() => sheets(list, two), [off, two]), name = notes.length === 1 ? notes[0].title : 'Moje notatki'
+  const pdf = async () => { const p = await window.api.saveAs({ name: `${name} (fiszki)`, ext: 'pdf', data: 'pdf' }).catch(e => { toast('Nie udało się zapisać: ' + e.message) }); if (p) toast('Zapisano: ' + p) }
+  const back = () => (view.back === 'notatka' ? go('notatka', { id: notes[0].id }) : go('quiz')), size = (t, a, b) => (t.length > b ? 's' : t.length > a ? 'm' : '')
+  return <div className="sheetv"><header className="ed-head"><button className="ghost" title="Wróć" onClick={back}><I.ArrowLeft size={20} /></button><h1>Fiszki: {name}</h1>{off.length > 0 && <button className="btn" onClick={() => setOff([])}><I.RotateCcw size={17} /> Przywróć usunięte ({off.length})</button>}<select aria-label="Sposób druku" value={two ? 2 : 1} onChange={e => setTwo(e.target.value === '2')}><option value="2">Druk dwustronny</option><option value="1">Złóż na pół i sklej</option></select><button className="btn" disabled={!list.length} onClick={() => window.print()}><I.Printer size={18} /> Drukuj</button><button className="btn primary" disabled={!list.length} onClick={pdf}><I.FileDown size={18} /> Zapisz PDF</button></header>
+    {!all.length ? <div className="empty"><p>Nie widzę tu haseł na fiszki. Dodaj definicje „pojęcie – opis” albo listy.</p><button className="btn primary" onClick={back}>Wróć</button></div> : <div className="desk-area"><p className="hint tip">Fiszki: {list.length}, kartki A4: {two ? pages.length / 2 : pages.length}. Kliknij fiszkę, żeby ją usunąć. {two ? 'W drukarce wybierz druk dwustronny z obracaniem wzdłuż dłuższej krawędzi.' : 'Wytnij paski, złóż wzdłuż środka i sklej.'}</p>
+      {pages.map((p, k) => <article className="fkp" key={k}>{p.map(({ c, side }, i) => !c ? <span key={i} className="fkc" /> : <button key={i} title="Usuń fiszkę" className={`fkc ${side} ${side === 'f' ? size(c.f, 60, 1e9) : size(c.b, 190, 330)} ${side === 'b' && c.b.startsWith('•') ? 'l' : ''}`} onClick={() => setOff([...off, c.id])}>{side === 'f' ? c.f : c.b}</button>)}</article>)}</div>}</div>
+}

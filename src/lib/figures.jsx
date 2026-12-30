@@ -1,6 +1,8 @@
 // Wykresy, mapy, schematy i osie jako czyste SVG: te same w edytorze, wydruku i eksporcie do Worda
 import React from 'react'
-const INK = '#17233f', MUTE = '#52607a', GRID = '#dbe2ec', FONT = "'Sofia Sans', 'Segoe UI', sans-serif"
+// Kolory z motywu programu, a w eksporcie do Worda zapasowe z druku
+const v = (n, h) => `var(--${n},${h})`
+const INK = v('fi', '#17233f'), MUTE = v('fm', '#52607a'), GRID = v('fg', '#dbe2ec'), BOX = v('fb', '#fff'), STEP = v('fs', '#eaf1fc'), ROOT = v('fr', '#15408f'), ACC = v('fa', '#1b4fae'), FONT = "'Sofia Sans', 'Segoe UI', sans-serif"
 export const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647']
 const W = 720
 export function wrap(s, w, size = 14) {
@@ -28,7 +30,7 @@ export function Chart({ kind, title, unit = '', rows }) {
     return <Svg h={h} label={desc}>{head}{rows.map((r, i) => {
       const f = Math.min(r[1] / sum, 0.9999), b = a + f * 2 * Math.PI, big = f > 0.5 ? 1 : 0
       const d = `M${pt(R, a)}A${R},${R} 0 ${big} 1 ${pt(R, b)}L${pt(r0, b)}A${r0},${r0} 0 ${big} 0 ${pt(r0, a)}Z`; a = b
-      return <g key={i}><path d={d} fill={SERIES[i]} stroke="#fff" strokeWidth="2"><title>{`${r[0]}: ${num(r[1])}${u}`}</title></path><rect x={270} y={y0 + i * 30 - 12} width="14" height="14" rx="3" fill={SERIES[i]} /><Txt x={294} y={y0 + i * 30} lines={[wrap(r[0], 290)[0]]} /><Txt x={W - 12} y={y0 + i * 30} lines={[`${num(r[1])}${u}`]} textAnchor="end" fontWeight="700" /></g>
+      return <g key={i}><path d={d} fill={SERIES[i]} stroke={BOX} strokeWidth="2"><title>{`${r[0]}: ${num(r[1])}${u}`}</title></path><rect x={270} y={y0 + i * 30 - 12} width="14" height="14" rx="3" fill={SERIES[i]} /><Txt x={294} y={y0 + i * 30} lines={[wrap(r[0], 290)[0]]} /><Txt x={W - 12} y={y0 + i * 30} lines={[`${num(r[1])}${u}`]} textAnchor="end" fontWeight="700" /></g>
     })}</Svg>
   }
   const lo = Math.min(0, ...rows.map(r => r[1])), hi = Math.max(...rows.map(r => r[1]), lo + 1)
@@ -36,11 +38,11 @@ export function Chart({ kind, title, unit = '', rows }) {
     const h = top + 230, x = i => 46 + (i * (W - 110)) / (rows.length - 1), y = v => top + 14 + (1 - (v - lo) / (hi - lo)) * 160
     return <Svg h={h} label={desc}>{head}{[0, 0.5, 1].map(f => <g key={f}><line x1="46" x2={W - 40} y1={y(lo + f * (hi - lo))} y2={y(lo + f * (hi - lo))} stroke={GRID} /><Txt x={40} y={y(lo + f * (hi - lo)) + 4} lines={[num(+(lo + f * (hi - lo)).toFixed(1))]} size={12} textAnchor="end" fill={MUTE} /></g>)}
       <path d={rows.map((r, i) => `${i ? 'L' : 'M'}${x(i)},${y(r[1])}`).join('')} fill="none" stroke={SERIES[0]} strokeWidth="2" strokeLinejoin="round" />
-      {rows.map((r, i) => <g key={i}><circle cx={x(i)} cy={y(r[1])} r="5" fill={SERIES[0]} stroke="#fff" strokeWidth="2"><title>{`${r[0]}: ${num(r[1])}${u}`}</title></circle>{(i === 0 || i === rows.length - 1 || r[1] === hi) && <Txt x={x(i)} y={y(r[1]) - 11} lines={[num(r[1]) + u]} size={13} textAnchor="middle" fontWeight="700" />}<Txt x={x(i)} y={top + 196} lh={14} lines={wrap(r[0], Math.max(50, (W - 110) / rows.length - 6), 12).slice(0, 2)} size={12} textAnchor="middle" fill={MUTE} /></g>)}</Svg>
+      {rows.map((r, i) => <g key={i}><circle cx={x(i)} cy={y(r[1])} r="5" fill={SERIES[0]} stroke={BOX} strokeWidth="2"><title>{`${r[0]}: ${num(r[1])}${u}`}</title></circle>{(i === 0 || i === rows.length - 1 || r[1] === hi) && <Txt x={x(i)} y={y(r[1]) - 11} lines={[num(r[1]) + u]} size={13} textAnchor="middle" fontWeight="700" />}<Txt x={x(i)} y={top + 196} lh={14} lines={wrap(r[0], Math.max(50, (W - 110) / rows.length - 6), 12).slice(0, 2)} size={12} textAnchor="middle" fill={MUTE} /></g>)}</Svg>
   }
   const lw = 210, lab = rows.map(r => wrap(r[0], lw - 14)), hs = lab.map(l => Math.max(32, l.length * 17 + 12)); let y = top
   const sc = v => (Math.max(v, 0) / hi) * (W - lw - 100)
-  return <Svg h={top + hs.reduce((a, b) => a + b, 0) + 8} label={desc}>{head}<line x1={lw} x2={lw} y1={top - 2} y2={top + hs.reduce((a, b) => a + b, 0)} stroke="#b8c3d4" />{rows.map((r, i) => {
+  return <Svg h={top + hs.reduce((a, b) => a + b, 0) + 8} label={desc}>{head}<line x1={lw} x2={lw} y1={top - 2} y2={top + hs.reduce((a, b) => a + b, 0)} stroke={GRID} />{rows.map((r, i) => {
     const yy = y, c = yy + hs[i] / 2; y += hs[i]; const w = Math.max(sc(r[1]), 2)
     return <g key={i}><rect x="0" y={yy} width={W} height={hs[i]} fill="transparent"><title>{`${r[0]}: ${num(r[1])}${u}`}</title></rect><Txt x={lw - 10} y={c + 5 - ((lab[i].length - 1) * 17) / 2} lh={17} lines={lab[i]} textAnchor="end" /><path d={bar(lw, c - 9, w, 18)} fill={SERIES[0]} pointerEvents="none" /><Txt x={lw + w + 8} y={c + 5} lines={[num(r[1]) + u]} fontWeight="700" /></g>
   })}</Svg>
@@ -51,7 +53,7 @@ export function parseTree(text) {
   for (const l of String(text || '').split('\n')) { if (!l.trim()) continue; const d = l.replace(/\t/g, '  ').match(/^ */)[0].length; const n = { t: l.trim().replace(/^[-•*]\s+/, ''), kids: [] }; while (st.at(-1).d >= d) st.pop(); st.at(-1).n.kids.push(n); st.push({ d, n }) }
   return root.kids
 }
-const BR = ['#1b4fae', '#c8202f', '#007f68', '#a87400', '#6a4ce2', '#c2497f', '#0a7d1f', '#c25a10', '#40608f']
+const BR = ['#1b4fae', '#c8202f', '#007f68', '#a87400', '#6a4ce2', '#c2497f', '#0a7d1f', '#c25a10', '#40608f'].map((c, i) => v('g' + i, c))
 export function Diagram({ kind, title, text }) {
   const top = title ? 38 : 8
   const head = title && <Txt x={12} y={22} lines={[title]} size={16} fontWeight="700" />
@@ -59,12 +61,12 @@ export function Diagram({ kind, title, text }) {
     const rows = String(text || '').split('\n').filter(l => l.trim()).map(l => { const [a, ...b] = l.split('|'); return b.length ? [a.trim(), b.join('|').trim()] : ['', a.trim()] })
     let y = top + 6
     const it = rows.map(r => { const w = wrap(r[0], 104, 15), l = wrap(r[1], W - 190), h = Math.max(l.length * 18, w.length * 18) + 20, o = { w, l, y }; y += h; return o })
-    return <Svg h={y + 4} label={`Oś czasu: ${rows.map(r => r.join(' ')).join('; ')}`}>{head}<line x1="140" x2="140" y1={top + 10} y2={Math.max(top + 12, (it.at(-1)?.y || top) + 12)} stroke="#1b4fae" strokeWidth="3" />{it.map((o, i) => <g key={i}><circle cx="140" cy={o.y + 12} r="7" fill="#fff" stroke="#1b4fae" strokeWidth="3" /><Txt x={120} y={o.y + 17} lines={o.w} size={15} textAnchor="end" fontWeight="800" fill="#1b4fae" /><Txt x={164} y={o.y + 17} lines={o.l} /></g>)}</Svg>
+    return <Svg h={y + 4} label={`Oś czasu: ${rows.map(r => r.join(' ')).join('; ')}`}>{head}<line x1="140" x2="140" y1={top + 10} y2={Math.max(top + 12, (it.at(-1)?.y || top) + 12)} stroke={ACC} strokeWidth="3" />{it.map((o, i) => <g key={i}><circle cx="140" cy={o.y + 12} r="7" fill={BOX} stroke={ACC} strokeWidth="3" /><Txt x={120} y={o.y + 17} lines={o.w} size={15} textAnchor="end" fontWeight="800" fill={ACC} /><Txt x={164} y={o.y + 17} lines={o.l} /></g>)}</Svg>
   }
   if (kind === 'schemat') {
     const rows = String(text || '').split('\n').filter(l => l.trim()); let y = top
     const it = rows.map(r => { const l = wrap(r.trim(), 440, 15), h = l.length * 19 + 20, o = { l, y, h }; y += h + 26; return o })
-    return <Svg h={Math.max(40, y - 18)} label={`Schemat: ${rows.join(', potem ')}`}>{head}{it.map((o, i) => <g key={i}>{i > 0 && <path d={`M${W / 2},${o.y - 25}v17m-6,-6l6,7l6,-7`} fill="none" stroke="#52607a" strokeWidth="2" />}<rect x={W / 2 - 250} y={o.y} width="500" height={o.h} rx="9" fill="#eaf1fc" stroke="#1b4fae" strokeWidth="1.5" /><circle cx={W / 2 - 250} cy={o.y + o.h / 2} r="14" fill="#1b4fae" /><Txt x={W / 2 - 250} y={o.y + o.h / 2 + 5} lines={[String(i + 1)]} textAnchor="middle" fontWeight="800" fill="#fff" /><Txt x={W / 2} y={o.y + 25} lh={19} size={15} lines={o.l} textAnchor="middle" /></g>)}</Svg>
+    return <Svg h={Math.max(40, y - 18)} label={`Schemat: ${rows.join(', potem ')}`}>{head}{it.map((o, i) => <g key={i}>{i > 0 && <path d={`M${W / 2},${o.y - 25}v17m-6,-6l6,7l6,-7`} fill="none" stroke={MUTE} strokeWidth="2" />}<rect x={W / 2 - 250} y={o.y} width="500" height={o.h} rx="9" fill={STEP} stroke={ACC} strokeWidth="1.5" /><circle cx={W / 2 - 250} cy={o.y + o.h / 2} r="14" fill={ACC} /><Txt x={W / 2 - 250} y={o.y + o.h / 2 + 5} lines={[String(i + 1)]} textAnchor="middle" fontWeight="800" fill="#fff" /><Txt x={W / 2} y={o.y + 25} lh={19} size={15} lines={o.l} textAnchor="middle" /></g>)}</Svg>
   }
   let roots = parseTree(text)
   if (roots.length !== 1) roots = [{ t: title || 'Temat', kids: roots }]
@@ -79,5 +81,5 @@ export function Diagram({ kind, title, text }) {
     const o = { l, kids, bh, cy: y + (h - 10) / 2, col: BR[i % BR.length] }; y += h; return o
   })
   const rl = wrap(root.t, c1 - 26, 16), rh = rl.length * 21 + 22, H = Math.max(y, top + rh + 8), rc = top + (H - top - 6) / 2, dy = br.length ? rc - (top + (y - top - 10) / 2) : 0
-  return <Svg h={H + 4} label={`Mapa: ${root.t}: ${root.kids.map(k => k.t).join(', ')}`}>{head && root.t !== title ? head : null}{br.map((b, i) => { const cy = b.cy + dy; return <g key={i}><path d={`M${8 + c1},${rc}C${8 + c1 + 24},${rc} ${x2 - 24},${cy} ${x2},${cy}`} fill="none" stroke={b.col} strokeWidth="2.5" /><rect x={x2} y={cy - b.bh / 2} width={c2} height={b.bh} rx="8" fill="#fff" stroke={b.col} strokeWidth="2" /><Txt x={x2 + 12} y={cy - b.bh / 2 + 21} lines={b.l} fontWeight="600" />{b.kids.map((k, j) => { const ky = k.y + dy + (k.l.length * 16) / 2; return <g key={j}><path d={`M${x2 + c2},${cy}C${x2 + c2 + 16},${cy} ${x3 - 20},${ky} ${x3 - 6},${ky}`} fill="none" stroke={b.col} strokeWidth="1.5" /><Txt x={x3} y={k.y + dy + 12} lh={16} size={13} lines={k.l} /></g> })}</g> })}<rect x="8" y={rc - rh / 2} width={c1} height={rh} rx="10" fill="#15408f" /><Txt x={8 + c1 / 2} y={rc - rh / 2 + 28} lh={21} size={16} lines={rl} textAnchor="middle" fill="#fff" fontWeight="700" /></Svg>
+  return <Svg h={H + 4} label={`Mapa: ${root.t}: ${root.kids.map(k => k.t).join(', ')}`}>{head && root.t !== title ? head : null}{br.map((b, i) => { const cy = b.cy + dy; return <g key={i}><path d={`M${8 + c1},${rc}C${8 + c1 + 24},${rc} ${x2 - 24},${cy} ${x2},${cy}`} fill="none" stroke={b.col} strokeWidth="2.5" /><rect x={x2} y={cy - b.bh / 2} width={c2} height={b.bh} rx="8" fill={BOX} stroke={b.col} strokeWidth="2" /><Txt x={x2 + 12} y={cy - b.bh / 2 + 21} lines={b.l} fontWeight="600" />{b.kids.map((k, j) => { const ky = k.y + dy + (k.l.length * 16) / 2; return <g key={j}><path d={`M${x2 + c2},${cy}C${x2 + c2 + 16},${cy} ${x3 - 20},${ky} ${x3 - 6},${ky}`} fill="none" stroke={b.col} strokeWidth="1.5" /><Txt x={x3} y={k.y + dy + 12} lh={16} size={13} lines={k.l} /></g> })}</g> })}<rect x="8" y={rc - rh / 2} width={c1} height={rh} rx="10" fill={ROOT} /><Txt x={8 + c1 / 2} y={rc - rh / 2 + 28} lh={21} size={16} lines={rl} textAnchor="middle" fill="#fff" fontWeight="700" /></Svg>
 }

@@ -1,0 +1,32 @@
+// Łączenie danych z telefonu i komputera. Można wczytać ten sam plik wiele razy: nic się nie podwoi
+const byId = (a = [], b = []) => [...a, ...b.filter(x => !a.some(y => y.id === x.id))]
+const maxes = (a = {}, b = {}) => { const o = { ...a }; for (const k in b) o[k] = Math.max(o[k] || 0, b[k] || 0); return o }
+function questions(mine, other) {
+  const o = new Map(other.map(q => [q.id, q])), ids = new Set(mine.map(q => q.id))
+  return [...mine.map(q => { const x = o.get(q.id); return x && (x.last || 0) > (q.last || 0) ? { ...q, box: x.box, last: x.last, seen: x.seen, ok: x.ok } : q }), ...other.filter(q => !ids.has(q.id) && q.src !== 'auto')]
+}
+export function mergeNote(l, r) {
+  const same = JSON.stringify(l.doc) === JSON.stringify(r.doc), newer = !same && (r.updatedAt || 0) > (l.updatedAt || 0), [win, lose] = newer ? [r, l] : [l, r]
+  const n = { ...win, questions: questions(win.questions || [], lose.questions || []) }
+  // starsza treść nie ginie: zostaje we „Wcześniejszych wersjach”
+  const old = [...(l.versions || []), ...(r.versions || []).filter(v => !(l.versions || []).some(x => x.at === v.at))]
+  if (!same && !old.some(v => JSON.stringify(v.doc) === JSON.stringify(lose.doc))) old.unshift({ at: lose.updatedAt || 0, label: newer ? 'Przed połączeniem' : 'Z drugiego urządzenia', doc: lose.doc })
+  n.versions = old.sort((a, b) => b.at - a.at).slice(0, 8); if (newer) n.rev = Math.max(l.rev || 1, r.rev || 1) + 1
+  return n
+}
+export function merge(local, inc) {
+  const notes = [], d = local.db, e = inc.db || {}; let added = 0, changed = 0
+  for (const r of inc.notes || []) {
+    if (!r?.id || !r.doc) continue
+    const l = local.notes.find(n => n.id === r.id); if (!l) { notes.push(r); added++; continue }
+    const n = mergeNote(l, r); if (JSON.stringify(n) !== JSON.stringify(l)) { notes.push(n); changed++ }
+  }
+  const focus = { ...e.focus }; for (const k in d.focus) focus[k] = maxes(d.focus[k], e.focus?.[k])
+  const badges = { ...e.badges }; for (const k in d.badges) badges[k] = Math.min(d.badges[k], badges[k] || Infinity)
+  const quizzes = byId(d.quizzes, e.quizzes).map(q => { const x = e.quizzes?.find(y => y.id === q.id); return x && x !== q ? { ...q, runs: [...q.runs, ...x.runs.filter(r => !q.runs.some(y => y.at === r.at))].sort((a, b) => b.at - a.at).slice(0, 30) } : q })
+  const a = d.rekord, b = e.rekord
+  return { notes, added, changed, db: {
+    ...d, events: byId(d.events, e.events), tasks: byId(d.tasks, e.tasks), kazusy: byId(d.kazusy, e.kazusy), pary: byId(d.pary, e.pary), quizzes, focus, badges, days: maxes(d.days, e.days), cases: { ...e.cases, ...d.cases },
+    exams: [...d.exams, ...(e.exams || []).filter(x => !d.exams.some(y => y.at === x.at))].sort((x, y) => y.at - x.at), szafa: [...new Set([...(d.szafa || []), ...(e.szafa || [])])], pet: d.pet || e.pet || null,
+    rekord: !a || (b && (b.good > a.good || (b.good === a.good && b.s < a.s))) ? b || a : a, settings: { ...d.settings, ubrania: d.settings.ubrania || e.settings?.ubrania || [] } } }
+}

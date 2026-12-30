@@ -33,7 +33,7 @@ export async function exportDocx(title, doc) {
       else if (n.type === 'heading') out.push(new Paragraph({ ...p, heading: [HeadingLevel.HEADING_1, HeadingLevel.HEADING_2, HeadingLevel.HEADING_3][n.attrs.level - 1], children: runs(n.content), spacing: { before: 220, after: 100 } }))
       else if (/List$/.test(n.type)) out.push(...(await list(n, 0, base)))
       else if (n.type === 'image') { try { out.push(await pic(n.attrs.src)) } catch { /* uszkodzony obraz pomijamy */ } }
-      else if (n.type === 'wykres' || n.type === 'mapa') out.push(await pic('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(renderToStaticMarkup(React.createElement(n.type === 'wykres' ? Chart : Diagram, n.attrs)))))
+      else if (n.type === 'wykres' || n.type === 'mapa') out.push(await pic('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(renderToStaticMarkup(React.createElement(n.type === 'wykres' ? Chart : Diagram, n.attrs)).replace(/var\(--\w+,(#\w+)\)/g, '$1'))))
       else if (n.type === 'ramka') {
         const [c, f] = BOX[n.attrs.kind], none = { style: BorderStyle.NONE, size: 0, color: 'auto' }
         out.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [new TableRow({ children: [new TableCell({ shading: { type: ShadingType.CLEAR, color: 'auto', fill: f }, margins: { top: 90, bottom: 90, left: 160, right: 120 }, borders: { top: none, bottom: none, right: none, left: { style: BorderStyle.SINGLE, size: 28, color: c } }, children: [new Paragraph({ children: [new TextRun({ text: n.attrs.title || '', bold: true, color: c })] }), ...(await blocks(n.content))] })] })] }), new Paragraph({}))

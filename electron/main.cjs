@@ -13,8 +13,9 @@ const send = (ch, d) => win && !win.isDestroyed() && win.webContents.send(ch, d)
 function writeSafe(file, data) { const t = file + '.tmp'; fs.writeFileSync(t, data); fs.renameSync(t, file) }
 const readJSON = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')) } catch { return null } }
 
+const tlo = () => (settings().theme === 'ciemny' ? '#121b2e' : '#d9dcd6')
 function create() {
-  win = new BrowserWindow({ width: 1360, height: 880, minWidth: 980, minHeight: 640, show: false, backgroundColor: '#dfe6ee', title: 'apupit', icon: path.join(__dirname, 'icon.png'), autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, spellcheck: true } })
+  win = new BrowserWindow({ width: 1360, height: 880, minWidth: 980, minHeight: 640, show: false, backgroundColor: tlo(), title: 'apupit', icon: path.join(__dirname, 'icon.png'), autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, spellcheck: true } })
   ready = false; win.once('ready-to-show', () => win.show())
   win.loadFile(path.join(__dirname, '../dist/index.html'))
   // przed zamknięciem daj programowi dokończyć zapis na pulpicie
@@ -122,7 +123,7 @@ ipcMain.handle('saveAs', async (_e, { name, ext, data }) => {
   if (data === 'pdf') data = await pdf()
   await fsp.writeFile(r.filePath, typeof data === 'string' ? data : Buffer.from(data)); return r.filePath
 })
-const pdf = async () => { win.setBackgroundColor('#ffffff'); try { return await win.webContents.printToPDF({ printBackground: true, pageSize: 'A4', margins: { top: 0.6, bottom: 0.6, left: 0.6, right: 0.6 } }) } finally { win.setBackgroundColor('#dfe6ee') } }
+const pdf = async () => { win.setBackgroundColor('#ffffff'); try { return await win.webContents.printToPDF({ printBackground: true, pageSize: 'A4', margins: { top: 0.6, bottom: 0.6, left: 0.6, right: 0.6 } }) } finally { win.setBackgroundColor(tlo()) } }
 
 // ---------- AI (klucz użytkownika, zaszyfrowany przez system) ----------
 const keyFile = () => path.join(app.getPath('userData'), 'klucz.bin')

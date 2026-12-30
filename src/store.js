@@ -4,7 +4,7 @@ import { makeQuestions, mergeQuestions } from './lib/quiz.js'
 import { iso } from './lib/learn.js'
 import { NEW, isGeneric, smartName } from './lib/names.js'
 
-const EMPTY = { books: [], events: [], tasks: [], quizzes: [], days: {}, focus: {}, exams: [], kazusy: [], cases: {}, badges: {}, settings: { theme: 'jasny', model: 'claude-opus-5-6', autoUpdate: true, desk: true, goal: 20, remind: true, remindAt: '18:00', background: false } }
+const EMPTY = { books: [], events: [], tasks: [], quizzes: [], days: {}, focus: {}, exams: [], kazusy: [], cases: {}, badges: {}, pet: null, pary: [], rekord: null, settings: { theme: 'jasny', model: 'claude-opus-5-6', autoUpdate: true, desk: true, goal: 20, remind: true, remindAt: '18:00', background: false } }
 let S = { ready: false, notes: [], db: EMPTY, version: '', view: { name: 'start' }, toast: null, update: null }
 const subs = new Set(), dirty = new Map()
 let dbDirty = false, timer
@@ -37,7 +37,9 @@ export async function init() {
 let tt
 export function toast(text, action) { clearTimeout(tt); set({ toast: { text, action } }); tt = setTimeout(() => set({ toast: null }), action ? 9000 : 4500) }
 export const closeToast = () => set({ toast: null })
-export const go = (name, p = {}) => { const left = S.view.name === 'notatka'; set({ view: { name, ...p }, toast: null }); if (left) import('./lib/desk.js').then(d => d.deskLater(400)) }
+const past = []
+export const back = () => { const d = document.querySelector('dialog[open]'); if (d) { d.dispatchEvent(new Event('cancel', { cancelable: true })); return true } if (!past.length) return false; const v = past.pop(); set({ view: v, toast: null }); return true }
+export const go = (name, p = {}) => { const left = S.view.name === 'notatka'; if (name === 'start') past.length = 0; else if (name !== S.view.name) past.push(S.view); set({ view: { name, ...p }, toast: null }); if (left) import('./lib/desk.js').then(d => d.deskLater(400)) }
 export const setDb = f => { set({ db: { ...S.db, ...f(S.db) } }); dbDirty = true; later() }
 export const setSettings = p => setDb(d => ({ settings: { ...d.settings, ...p } }))
 
@@ -60,6 +62,8 @@ export function editNote(id, f) {
   if (p.doc && n.nameBy === 'auto' && isGeneric(n.src || n.title)) n.title = smartName(n.src, n.doc, titles(id))
   set({ notes: S.notes.map(x => (x.id === id ? n : x)) }); dirty.set(id, n); later(); return n
 }
+// Notatki po połączeniu z drugim urządzeniem: zapis bez zmiany daty, żeby nie udawały świeżo edytowanych
+export function putNotes(l) { const m = new Map(l.map(n => [n.id, n])); set({ notes: [...S.notes.map(n => m.get(n.id) || n), ...l.filter(n => !S.notes.some(x => x.id === n.id))] }); l.forEach(n => dirty.set(n.id, n)); later() }
 export async function removeNote(id) {
   const n = S.notes.find(x => x.id === id); dirty.delete(id)
   set({ notes: S.notes.filter(x => x.id !== id), view: S.view.id === id ? { name: 'notatki' } : S.view })

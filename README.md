@@ -2,9 +2,11 @@
 
 # apupit
 
-Program na Windowsa dla studentów prawa, którzy uczą się oczami. Piszesz jak w Wordzie, a z notatki robią się kolory, tabele, wykresy i quizy.
+Program na Windowsa i Androida dla studentów prawa, którzy uczą się oczami. Piszesz jak w Wordzie, a z notatki robią się kolory, tabele, wykresy i quizy.
 
 **[Pobierz apupit](https://github.com/piotrusioo/apupit/releases/latest/download/apupit-Instalator.exe)** (Windows, ok. 120 MB)
+
+**[Pobierz na Androida](https://github.com/piotrusioo/apupit/releases/latest/download/apupit-Android.apk)** (plik APK, Android 8 lub nowszy)
 
 Windows może ostrzec przed uruchomieniem, bo instalator nie ma płatnego podpisu. Kliknij „Więcej informacji”, a potem „Uruchom mimo to”. Kolejne wersje pobierzesz w programie: Ustawienia, „Sprawdź aktualizację”.
 
@@ -12,6 +14,8 @@ Windows może ostrzec przed uruchomieniem, bo instalator nie ma płatnego podpis
 
 - **Notatki.** Edytor jak Word, wczytuje i zapisuje `.docx`, zapisuje też PDF. „Popraw notatkę” układa tekst i zaznacza pojęcia, przepisy, liczby i wyjątki. Niczego nie dopisuje od siebie.
 - **Klikalne przepisy.** Kliknij „art. 415 k.c.”, a zobaczysz jego treść. W środku są Konstytucja, Kodeks cywilny i Kodeks karny.
+- **Prezentacje.** Wczytujesz `.pptx` z wykładu, a dostajesz ułożoną notatkę i quiz. Działa bez internetu. Ze slajdów, które są samym obrazkiem, pytań nie będzie.
+- **Telefon z Androidem.** Ten sam program z układem na mały ekran. Notatki i postępy łączysz plikiem: Ustawienia, „Telefon i komputer”.
 - **Quizy i egzamin próbny.** Pytania powstają z Twoich notatek. Egzamin jest na czas i kończy się oceną od 2 do 5.
 - **Plan do egzaminu.** Podajesz datę, dostajesz porcję na każdy dzień i odpowiedź, czy zdążysz.
 - **Kazusy.** Stan faktyczny, przepis, zastosowanie, wniosek.
@@ -22,9 +26,9 @@ Windows może ostrzec przed uruchomieniem, bo instalator nie ma płatnego podpis
 
 ![Książki](docs/ksiazki.png)
 
-Im dłuższa seria nauki, tym szczęśliwszy kotek:
+Na start wybierasz zwierzaka. Żyje z Twojej nauki, a za wyniki dostaje ubrania:
 
-![Humory kotka](docs/kotki.png)
+![Wybór zwierzaka](docs/kotki.png)
 
 ## Prywatność
 
@@ -43,6 +47,7 @@ npm install
 npm start      # uruchamia program
 npm test       # testy
 npm run dist   # instalator w folderze release
+npx cap add android && node tools/android.cjs   # projekt na Androida (dalej JDK 21 i Android SDK)
 ```
 
 Nowa wersja: zmień `version` w `package.json` i `package-lock.json`, opisz zmiany w `build/release-notes.md` i wyślij tag, np. `v1.2.1`. Instalator zbuduje i opublikuje GitHub Actions.

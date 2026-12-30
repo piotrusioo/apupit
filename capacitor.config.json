@@ -1,0 +1,8 @@
+{
+  "appId": "pl.apupit.app",
+  "appName": "apupit",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#121b2e"
+  }
+}

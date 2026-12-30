@@ -1,6 +1,6 @@
 // Plan do egzaminu: liczony co dzień od nowa z tego, co już umiesz
 import { plain } from './inline.js'
-import { HOLD, daysTo, iso, isDue, noteLevel, qLevel } from './learn.js'
+import { HOLD, daysTo, iso, isDue, noteLevel, parse, qLevel } from './learn.js'
 const DAY = 864e5
 // działy idą w kolejności z notatki, żeby jeden dzień to był jeden temat, a nie sieczka
 const key = s => (s || '').toLowerCase().replace(/[^\p{L}\d]/gu, '')
@@ -43,5 +43,22 @@ export const BADGES = [
   ['s3', 'Rozgrzany', '3 dni nauki z rzędu', x => x.best >= 3], ['s7', 'Tydzień bez wymówek', '7 dni z rzędu', x => x.best >= 7], ['s14', 'Nie do zatrzymania', '14 dni z rzędu', x => x.best >= 14], ['s30', 'Legenda wydziału', '30 dni z rzędu', x => x.best >= 30],
   ['blacha', 'Na blachę', 'Doprowadź notatkę do 90%', x => x.top >= 90], ['zdane', 'Zaliczone', 'Zdaj egzamin próbny', x => x.exam >= 50], ['piatka', 'Piątka w indeksie', 'Zdobądź 5 na egzaminie próbnym', x => x.exam >= 90],
   ['kazus', 'Mecenas', 'Rozwiąż 5 kazusów', x => x.cases >= 5], ['skup', 'Zen', '10 godzin w trybie skupienia', x => x.focus >= 600],
+]
+// Życie zwierzaka: 5 serc po 20. Dzień bez nauki zabiera serce, 10 odpowiedzi (albo 50 minut skupienia) oddaje jedno.
+// Przy zerze zwierzak mdleje i wstaje po 10 odpowiedziach w jeden dzień. Dzisiejszy dzień jeszcze nic nie zabiera
+export function petLife(pet, days = {}, focus = {}, now = new Date()) {
+  const units = k => (days[k] || 0) + Math.floor(Object.values(focus[k] || {}).reduce((a, b) => a + b, 0) / 5), today = iso(now)
+  let life = 100, down = false
+  for (const d = parse(pet?.since || today); iso(d) <= today; d.setDate(d.getDate() + 1)) {
+    const k = iso(d), u = units(k)
+    if (down) { if (u >= 10) { down = false; life = 40 } } else if (u) life = Math.min(100, life + Math.min(40, u * 2)); else if (k < today) { life -= 20; if (life <= 0) { life = 0; down = true } }
+  }
+  return { life, down, hearts: Math.ceil(life / 20), need: Math.max(0, 10 - units(today)) }
+}
+export const petMood = (p, now) => (p.down ? -1 : p.life <= 40 ? 0 : Math.max(1, mood(now)))
+// Ubrania zwierzaka: raz zdobyte zostają, bo liczą się rekordy, a nie bieżąca seria
+export const CLOTHES = [
+  ['kokardka', 'Kokardka', '10 odpowiedzi w quizach', x => x.answers >= 10], ['szalik', 'Szalik', '3 dni nauki z rzędu', x => x.best >= 3],
+  ['okulary', 'Okulary', '100 odpowiedzi w quizach', x => x.answers >= 100], ['toga', 'Toga', 'Zdaj egzamin próbny', x => x.exam >= 50],
 ]
 export const mood = s => (s >= 30 ? 5 : s >= 14 ? 4 : s >= 7 ? 3 : s >= 3 ? 2 : s >= 1 ? 1 : 0)

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { examPlan, sections, grade, mood, BADGES } from '../src/lib/plan.js'
+import { examPlan, sections, grade, mood, BADGES, CLOTHES, petLife, petMood } from '../src/lib/plan.js'
 import { pack, unpack } from '../src/lib/share.js'
 import { cheat } from '../src/lib/sheet.js'
 import { sample } from '../src/lib/sample.js'
@@ -54,4 +54,19 @@ test('przypomnienia', () => {
   assert.equal(reminder({ days: { [iso(new Date())]: 30 } }, notes, null, at(19)), null)
   const r = reminder({ events: [{ type: 'kolokwium', title: 'Karne', date: inD(3) }] }, [], null, at(19)); assert.equal(r.title, 'Kolokwium za 3 dni'); assert.equal(r.body, 'Karne')
   assert.equal(reminder({ events: [{ type: 'kolokwium', title: 'Karne', date: inD(5) }] }, [], null, at(19)), null)
+})
+
+test('kotek dostaje ubrania dokładnie na progach', () => {
+  const got = x => CLOTHES.filter(c => c[3]({ answers: 0, best: 0, exam: 0, ...x })).map(c => c[0])
+  assert.deepEqual(got({}), []); assert.deepEqual(got({ answers: 9, best: 2, exam: 49 }), [])
+  assert.deepEqual(got({ answers: 10 }), ['kokardka']); assert.deepEqual(got({ best: 3 }), ['szalik']); assert.deepEqual(got({ answers: 100 }), ['kokardka', 'okulary']); assert.deepEqual(got({ exam: 50 }), ['toga'])
+})
+
+test('życie zwierzaka: spada bez nauki, wraca po nauce, mdleje i wstaje', () => {
+  const now = new Date(2026, 9, 26, 23), day = n => { const d = new Date(2026, 9, 26 - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }, pet = n => ({ since: day(n) })
+  const L = (n, days, focus) => petLife(pet(n), days, focus, now)
+  assert.equal(L(0, {}).life, 100); assert.equal(L(1, {}).life, 80); assert.equal(L(4, {}).hearts, 1); assert.equal(L(4, {}).down, false)
+  assert.equal(L(5, {}).down, true); assert.equal(L(5, { [day(0)]: 9 }).need, 1); assert.equal(L(5, { [day(0)]: 10 }).life, 40)
+  assert.equal(L(3, { [day(0)]: 10 }).life, 60); assert.equal(L(3, {}, { [day(0)]: { 'Prawo karne': 50 } }).life, 60); assert.equal(L(2, { [day(9)]: 500 }).life, 60)
+  assert.deepEqual([petMood({ down: true }, 30), petMood({ life: 40 }, 30), petMood({ life: 100 }, 0), petMood({ life: 100 }, 30)], [-1, 0, 1, 5])
 })

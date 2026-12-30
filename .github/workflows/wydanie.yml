@@ -1,12 +1,14 @@
-# Tag v1.2.3 -> testy, instalator i wydanie na GitHubie
+# Tag v1.2.3 -> testy, instalator, APK i wydanie na GitHubie. Zmiana w main -> próbna budowa APK
 name: wydanie
 on:
   push:
     tags: ['v*']
+    branches: [main]
 permissions:
   contents: write
 jobs:
   windows:
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: windows-latest
     timeout-minutes: 30
     defaults:
@@ -26,3 +28,32 @@ jobs:
       - run: npm test
       - run: npm run release
       - run: gh release edit "$TAG" --title "apupit ${TAG#v}" --notes-file build/release-notes.md
+  android:
+    needs: windows
+    if: ${{ !cancelled() && (needs.windows.result == 'success' || github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ github.ref_name }}
+      KLUCZ: ${{ secrets.ANDROID_KLUCZ }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npx vite build
+      - run: npx cap add android
+      - run: node tools/android.cjs
+      # Bez stałego klucza każda wersja ma inny podpis i nie zainstaluje się na poprzednią
+      - name: Stały klucz podpisu, jeśli jest w sekretach
+        if: env.KLUCZ != ''
+        run: mkdir -p ~/.android && echo "$KLUCZ" | base64 -d > ~/.android/debug.keystore
+      - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug --no-daemon
+      - if: startsWith(github.ref, 'refs/tags/')
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk apupit-Android.apk && gh release upload "$TAG" apupit-Android.apk --clobber
