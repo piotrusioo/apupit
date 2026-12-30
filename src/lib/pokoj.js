@@ -50,6 +50,7 @@ export function pile(notes, events = [], now = Date.now()) {
   const soon = events.filter(e => BIG.includes(e.type) && daysTo(e.date) >= 0 && daysTo(e.date) <= 14), hot = n => soon.some(e => (e.noteIds?.length ? e.noteIds.includes(n.id) : e.subject && e.subject === n.subject))
   return notes.flatMap(n => { const h = hot(n) ? 2 : 0; return (n.questions || []).map(q => ({ nid: n.id, q, due: !!q.seen && isDue(q, now), w: (!q.seen ? 1.5 : isDue(q, now) ? 4 : 0) + (q.seen && qLevel(q, now) < 0.6 ? 2 : 0) + h + Math.random() })) }).sort((a, b) => b.w - a.w)
 }
+export const abc = p => p.filter(({ q }) => q.type === 'tf' || (q.type === 'abcd' && q.wrong?.some(w => w !== q.answer)))
 const id = x => ({ nid: x.nid, id: x.q.id }), any = a => a[Math.floor(Math.random() * a.length)], alt = q => (q.type === 'tf' ? (q.answer === 'Prawda' ? 'Fałsz' : 'Prawda') : any((q.wrong || []).filter(w => w !== q.answer)))
 export const gates = p => p.filter(({ q }) => /abcd|tf/.test(q.type) && q.q.length <= 230 && q.answer.length <= 48).map(x => ({ ...id(x), due: x.due, q: x.q.q, answer: x.q.answer, wrong: alt(x.q) })).filter(x => x.wrong && x.wrong.length <= 60)
 export const truths = p => p.filter(({ q }) => /abcd|tf/.test(q.type)).map(x => { const { q } = x; if (q.type === 'tf') return { ...id(x), t: 'Czy to prawda?', b: q.q, ok: q.answer === 'Prawda', why: q.explain || q.answer }; const w = alt(q), ok = !w || Math.random() < 0.5; return { ...id(x), t: q.q, b: ok ? q.answer : w, ok, why: q.answer } })

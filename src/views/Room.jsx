@@ -22,7 +22,7 @@ export default function Room() {
     <div className="uklad"><div>
     <section className={`pokoj ${sen ? 'sen' : ''}`}><Scena name={pet.name} p={db.pokoj || {}} sen={sen} noc={noc} /><p className="dymek" role="status">{says}</p><div className="srodek"><Zywy m={pet.m} w="100%" sleep={sen} onPet={() => setSen(false)} /></div></section>
     <div className="pasek"><div><span>Życie</span><Hearts /></div><div><span>Brzuszek</span><progress max="100" value={full} aria-label="Najedzenie" /></div><div><span>Poziom {lv.l}</span><progress max={lv.to - lv.from} value={lv.xp - lv.from} aria-label="Do następnego poziomu" /></div>
-      <button className="btn primary" disabled={!r.left || pet.down} onClick={() => go('gra')}><I.Gamepad2 size={18} /> Zagraj</button><button className="btn" disabled={pet.down} onClick={() => setSen(!sen)}>{sen ? <I.Sun size={18} /> : <I.Moon size={18} />} {sen ? 'Obudź' : 'Zgaś światło'}</button></div>
+      <button className="btn primary" disabled={pet.down} onClick={() => go('gra')}><I.Gamepad2 size={18} /> Zagraj</button><button className="btn" disabled={pet.down} onClick={() => setSen(!sen)}>{sen ? <I.Sun size={18} /> : <I.Moon size={18} />} {sen ? 'Obudź' : 'Zgaś światło'}</button></div>
     <p className="hint">{r.left ? `Gry na dzisiaj: ${r.left}.` : 'Gry na dzisiaj zrobione.'} Każde 20 odpowiedzi dodaje jedną. Życie rośnie tylko od nauki, jedzenie poprawia humor.</p>
     </div><div>
     <div className="seg" role="tablist" aria-label="Sklep">{TABS.map(([k, l, Ic]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}><Ic size={18} /> {l}</button>)}</div>

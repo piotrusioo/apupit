@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { useStore } from './store.js'
+import { meow } from './ui-gra.jsx'
 // Zwierzaki z osobnych części, które ruszają się niezależnie. Twarz i szyja są w tym samym miejscu, więc każde ubranie pasuje każdemu
 // m: -1 zemdlał, 0 słabnie, 1-5 coraz lepszy humor; act: glask, tak, nie, je, spi
 export const PETS = {
@@ -127,5 +128,5 @@ export function Zywy({ m, w = 160, sleep, onPet, ...rest }) {
   // oczy podążają za kursorem albo palcem
   useEffect(() => { let raf; const f = e => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const b = box.current?.getBoundingClientRect(); if (!b) return; const x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height * 0.45, d = Math.hypot(x, y) || 1, k = Math.min(1, d / 120) * 3.4; box.current.style.setProperty('--ox', (x / d) * k + 'px'); box.current.style.setProperty('--oy', (y / d) * k + 'px') }) }; addEventListener('pointermove', f, { passive: true }); addEventListener('pointerdown', f, { passive: true }); return () => { cancelAnimationFrame(raf); removeEventListener('pointermove', f); removeEventListener('pointerdown', f) } }, [])
   const el = <Kotek key={act + n} m={m} w={w} act={act || (sleep ? 'spi' : '')} food={food} {...rest} />
-  return onPet === undefined ? <span className="zywy" ref={box}>{el}</span> : <button type="button" className="zywy" ref={box} title="Pogłaszcz" aria-label="Pogłaszcz zwierzaka" onClick={() => { if (m >= 0) go('glask'); onPet?.() }}>{el}</button>
+  return onPet === undefined ? <span className="zywy" ref={box}>{el}</span> : <button type="button" className="zywy" ref={box} title="Pogłaszcz" aria-label="Pogłaszcz zwierzaka" onClick={() => { if (m >= 0) { go('glask'); meow(rest.kind) } onPet?.() }}>{el}</button>
 }

@@ -3,6 +3,7 @@ import { Heart } from 'lucide-react'
 import { setDb, useStore } from './store.js'
 import { Dialog } from './ui.jsx'
 import { Kotek, PETS } from './cat.jsx'
+import { meow } from './ui-gra.jsx'
 import { petLife, petMood } from './lib/plan.js'
 import { iso, plural, streak } from './lib/learn.js'
 
@@ -13,7 +14,7 @@ export function Hearts() {
 }
 export function PetPicker({ onClose }) {
   const { db } = useStore(), [k, setK] = useState(db.pet?.kind || ''), [name, setName] = useState(db.pet?.name || '')
-  const pick = x => { if (!name.trim() || Object.values(PETS).some(p => p[1] === name)) setName(PETS[x][1]); setK(x) }
+  const pick = x => { if (!name.trim() || Object.values(PETS).some(p => p[1] === name)) setName(PETS[x][1]); setK(x); meow(x) }
   const save = e => { e.preventDefault(); if (!k) return; setDb(d => ({ pet: { since: iso(new Date()), ...d.pet, kind: k, name: name.trim() || PETS[k][1] } })); onClose() }
   return <Dialog wide firm={!db.pet} title={db.pet ? 'Zmień zwierzaka' : 'Wybierz swojego zwierzaka'} onClose={onClose}><form className="form" onSubmit={save}><p>Żyje z Twojej nauki. Dzień bez quizu albo skupienia zabiera mu jedno serce, a 10 odpowiedzi jedno oddaje.</p>
     <div className="pets" role="radiogroup" aria-label="Zwierzak">{Object.entries(PETS).map(([id, [n, , d]]) => <button type="button" role="radio" key={id} aria-checked={k === id} onClick={() => pick(id)}><Kotek kind={id} m={1} w={132} on={[]} /><b>{n}</b><span>{d}</span></button>)}</div>
