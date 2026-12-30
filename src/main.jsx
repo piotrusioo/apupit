@@ -25,6 +25,7 @@ import { BADGES, CLOTHES } from './lib/plan.js'
 import { LawPop } from './ui-law.jsx'
 import Drill from './views/Drill.jsx'
 import Room from './views/Room.jsx'
+import { Install, initWeb, needInstall } from './ui-web.jsx'
 import { initWidget } from './ui-widget.jsx'
 import Games from './views/Games.jsx'
 import Cards from './views/Cards.jsx'
@@ -38,9 +39,9 @@ const MORE = [['pokoj', 'Zwierzak', I.PawPrint], ['ksiazki', 'Książki', I.Libr
 const narrow = matchMedia('(max-width:720px)')
 function App() {
   const timer = useFocus(), small = useSyncExternalStore(f => (narrow.addEventListener('change', f), () => narrow.removeEventListener('change', f)), () => narrow.matches)
-  const s = useStore(), { view, toast } = s, [drag, setDrag] = useState(false), clicks = useRef([]), [cat, setCat] = useState(false), [more, setMore] = useState(false), [later, setLater] = useState(false)
+  const s = useStore(), { view, toast } = s, [drag, setDrag] = useState(false), clicks = useRef([]), [cat, setCat] = useState(false), [more, setMore] = useState(false), [later, setLater] = useState(false), [inst, setInst] = useState(needInstall)
   useEffect(() => { init() }, [])
-  useEffect(() => { document.documentElement.dataset.theme = s.db.settings.theme }, [s.db.settings.theme])
+  useEffect(() => { document.documentElement.dataset.theme = s.db.settings.theme; document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--side').trim()) }, [s.db.settings.theme])
   useEffect(() => {
     if (!s.ready) return
     const x = stats(s), had = s.db.szafa || [], neu = CLOTHES.filter(c => !had.includes(c[0]) && c[3](x))
@@ -49,8 +50,9 @@ function App() {
     if (got.length) setDb(d => ({ badges: { ...d.badges, ...Object.fromEntries(got.map(b => [b[0], Date.now()])) } }))
     say([got.length && `${got.length === 1 ? 'Nowa odznaka' : 'Nowe odznaki'}: ${got.map(b => b[1]).join(', ')}`, neu.length && `${s.db.pet?.name || 'Zwierzak'} ma nowe ubranie: ${neu.map(c => c[1].toLowerCase()).join(', ')}`].filter(Boolean).join('. '), { label: 'Zobacz', run: () => go('odznaki') })
   }, [s.ready, s.db.days, s.db.exams, s.db.cases, s.db.focus, s.notes])
-  useEffect(() => { if (s.ready) initWidget() }, [s.ready])
+  useEffect(() => { if (s.ready) { initWidget(); initWeb() } }, [s.ready])
   if (!s.ready) return null
+  if (inst) return <Install onTry={() => setInst(false)} />
   const note = view.id && s.notes.find(n => n.id === view.id), on = { notatka: 'notatki', popraw: 'notatki', sciaga: 'notatki', trening: 'quiz', fiszki: 'quiz', gra: 'pokoj' }[view.name] || view.name
   const due = s.notes.reduce((a, n) => a + dueCount(n), 0), key = view.name + (view.id || '') + (view.date || '') + (view.sec || '') + (view.plan || '') + (view.exam || '') + (view.page || '') + (view.kind || '') + (view.due ? 'd' : '')
   const files = e => [...e.dataTransfer.types].includes('Files') && !['notatka', 'ksiazki'].includes(view.name)

@@ -26,7 +26,7 @@ const later = (ms = 2500) => { clearTimeout(timer); timer = setTimeout(push, ms)
 // Dotknięcie widgetu otwiera od razu właściwe miejsce
 async function goal() { const { cel } = await window.api.widget('cel').catch(() => ({})) || {}; if (cel === 'quiz') go('quiz', get().notes.some(n => (n.questions || []).some(q => q.seen)) ? { due: true } : undefined); else if (cel === 'pokoj' || cel === 'plan') go(cel) }
 export function initWidget() {
-  if (!window.api.phone) return
+  if (!window.api.phone || window.api.web) return
   watch(() => later()); later(600); goal()
   document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(timer); push() } else { later(600); setTimeout(goal, 150) } })
 }

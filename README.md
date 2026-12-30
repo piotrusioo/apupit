@@ -8,6 +8,8 @@ Program na Windowsa i Androida dla studentów prawa, którzy uczą się oczami. 
 
 **[Pobierz na Androida](https://github.com/piotrusioo/apupit/releases/latest/download/apupit-Android.apk)** (plik APK, Android 8 lub nowszy)
 
+**[Otwórz na iPhonie](https://piotrusioo.github.io/apupit/)** (w Safari, potem „Udostępnij” i „Do ekranu początkowego”; działa też bez internetu)
+
 Windows może ostrzec przed uruchomieniem, bo instalator nie ma płatnego podpisu. Kliknij „Więcej informacji”, a potem „Uruchom mimo to”. Kolejne wersje pobierzesz w programie: Ustawienia, „Sprawdź aktualizację”.
 
 ## Co potrafi
@@ -15,6 +17,7 @@ Windows może ostrzec przed uruchomieniem, bo instalator nie ma płatnego podpis
 - **Notatki.** Edytor jak Word, wczytuje i zapisuje `.docx`, zapisuje też PDF. „Popraw notatkę” układa tekst i zaznacza pojęcia, przepisy, liczby i wyjątki. Niczego nie dopisuje od siebie.
 - **Klikalne przepisy.** Kliknij „art. 415 k.c.”, a zobaczysz jego treść. W środku są Konstytucja, Kodeks cywilny i Kodeks karny.
 - **Prezentacje.** Wczytujesz `.pptx` z wykładu, a dostajesz ułożoną notatkę i quiz. Działa bez internetu. Ze slajdów, które są samym obrazkiem, pytań nie będzie.
+- **iPhone.** Wersja przez Safari z ikoną na ekranie. Dane z komputera przenosisz plikiem, widgetów nie ma.
 - **Telefon z Androidem.** Ten sam program z układem na mały ekran. Połącz go z komputerem kodem QR, a notatki i postępy same się zgodzą, gdy oba urządzenia są w tym samym Wi-Fi. Na ekran główny dodasz widget ze zwierzakiem, powtórkami albo odliczaniem do egzaminu.
 - **Quizy i egzamin próbny.** Pytania powstają z Twoich notatek. Egzamin jest na czas i kończy się oceną od 2 do 5.
 - **Plan do egzaminu.** Podajesz datę, dostajesz porcję na każdy dzień i odpowiedź, czy zdążysz.

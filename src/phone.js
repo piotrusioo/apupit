@@ -5,6 +5,7 @@ const act = async (stores, mode, f) => { const d = await db(); return new Promis
 const put = (s, k, v) => act(s, 'readwrite', o => o.put(v, k)), one = (s, k) => act(s, 'readonly', o => o.get(k))
 const trash = async (s, k) => { const v = await one(s, k); if (v) await act([s, 'kosz'], 'readwrite', (a, b) => { b.put(v, s + ':' + k); a.delete(k) }) }
 const native = () => !!window.Capacitor?.isNativePlatform?.()
+const web = !!document.querySelector('meta[name=apupit-web]')
 const b64 = async blob => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.readAsDataURL(blob) })
 
 // Strona aplikacji nie może sama pytać adresów w sieci domowej, robi to część natywna
@@ -17,18 +18,23 @@ let plug; const widget = async (what, x) => { if (!native()) { window.__widget =
 async function saveAs({ name, ext, data }) {
   if (data === 'pdf') throw new Error('PDF i druk zrobisz w apupicie na komputerze')
   const file = name.replace(/[<>:"/\\|?*]/g, '-') + '.' + ext, blob = new Blob([data])
+  if (web) {
+    // iPhone zapisuje pliki przez „Udostępnij”, zwykłe pobieranie w aplikacji z ikony bywa zablokowane
+    const f = new File([blob], file, { type: { json: 'application/json', apupit: 'application/json', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }[ext] || 'text/plain' })
+    if (navigator.canShare?.({ files: [f] }) && navigator.maxTouchPoints) try { await navigator.share({ files: [f] }); return file } catch (e) { if (e.name === 'AbortError') return false }
+  }
   if (!native()) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3e4); return file }
   const [{ Filesystem }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')])
   const { uri } = await Filesystem.writeFile({ path: file, data: await b64(blob), directory: 'CACHE' })
   try { await Share.share({ title: file, files: [uri] }); return file } catch (e) { if (/cancel/i.test(e.message)) return false; throw e }
 }
 // Android nie zna rozszerzeń .apupit i .md, więc wybór jest otwarty, a zły plik odrzuca wczytywanie
-const pick = ({ multi } = {}) => new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.multiple = !!multi; i.oncancel = () => ok([]); i.onchange = async () => ok(await Promise.all([...i.files].map(async f => ({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) })))); i.click() })
+const pick = ({ multi } = {}) => new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.multiple = !!multi; i.hidden = true; document.body.append(i); i.oncancel = () => { i.remove(); ok([]) }; i.onchange = async () => { i.remove(); ok(await Promise.all([...i.files].map(async f => ({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) })))) }; i.click() })
 
 if (!window.api) {
   const no = async () => false, listen = {}
   window.api = {
-    phone: true,
+    phone: true, web,
     load: async () => { navigator.storage?.persist?.().catch(() => {}); return { db: await one('dane', 'baza'), notes: await act('notatki', 'readonly', o => o.getAll()), version: __VERSION__, files: [] } },
     saveNote: n => put('notatki', n.id, n), saveDb: d => put('dane', 'baza', d), trashNote: id => trash('notatki', id),
     saveBook: b => put('ksiazki', b.id, b), loadBook: id => one('ksiazki', id), trashBook: id => trash('ksiazki', id),
@@ -41,6 +47,7 @@ if (!window.api) {
   }
   // telefon może ubić aplikację w tle bez ostrzeżenia, więc zapis idzie od razu przy jej chowaniu
   document.addEventListener('visibilitychange', () => document.hidden && listen.closing?.())
+  document.addEventListener('apupit-zapisz', () => listen.closing?.())
   document.documentElement.dataset.phone = ''
   if (native()) import('@capacitor/app').then(({ App }) => App.addListener('backButton', async () => { const { back } = await import('./store.js'); if (!back()) App.minimizeApp() }))
 }

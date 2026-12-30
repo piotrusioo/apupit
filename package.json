@@ -16,6 +16,7 @@
     "build": "vite build",
     "start": "vite build && electron .",
     "test": "node --test \"test/*.test.mjs\"",
+    "strona": "vite build && node tools/web.cjs",
     "icon": "electron build/make-icon.cjs",
     "dist": "vite build && electron-builder --win --publish never",
     "release": "vite build && electron-builder --win --publish always"

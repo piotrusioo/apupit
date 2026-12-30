@@ -18,7 +18,7 @@ async function open(id) {
 async function read(f, progress) {
   const ext = f.name.split('.').pop().toLowerCase(), name = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')
   if (ext === 'pdf') {
-    const [lib, worker] = await Promise.all([import('pdfjs-dist/build/pdf.min.mjs'), import('pdfjs-dist/build/pdf.worker.min.mjs')]); globalThis.pdfjsWorker = worker
+    const [lib, worker] = await Promise.all([import('pdfjs-dist/legacy/build/pdf.min.mjs'), import('pdfjs-dist/legacy/build/pdf.worker.min.mjs')]); globalThis.pdfjsWorker = worker
     let r; try { r = await readPdf(lib, new Uint8Array(f.data), progress) } catch (e) { throw new Error(/password/i.test(e.message) ? 'ten PDF jest chroniony hasłem' : 'nie udało się odczytać tego PDF-a') }
     const chars = r.pages.reduce((s, p) => s + p.nodes.map(plain).join('').length, 0)
     if (chars < r.pages.length * 40) throw new Error('to skan bez warstwy tekstowej. Przepuść go najpierw przez OCR, np. otwierając w Dokumentach Google')
