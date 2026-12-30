@@ -84,7 +84,7 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "deleteAppDataOnUninstall": false,
-      "artifactName": "apupit-Instalator-${version}.${ext}",
+      "artifactName": "apupit-Instalator.${ext}",
       "language": "1045",
       "shortcutName": "apupit"
     },

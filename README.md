@@ -4,7 +4,7 @@
 
 Program na Windowsa dla studentów prawa, którzy uczą się oczami. Piszesz jak w Wordzie, a z notatki robią się kolory, tabele, wykresy i quizy.
 
-**[Pobierz najnowszą wersję](https://github.com/piotrusioo/apupit/releases/latest)** (plik `apupit-Instalator-….exe`)
+**[Pobierz apupit](https://github.com/piotrusioo/apupit/releases/latest/download/apupit-Instalator.exe)** (Windows, ok. 120 MB)
 
 Windows może ostrzec przed uruchomieniem, bo instalator nie ma płatnego podpisu. Kliknij „Więcej informacji”, a potem „Uruchom mimo to”. Kolejne wersje pobierzesz w programie: Ustawienia, „Sprawdź aktualizację”.
 
