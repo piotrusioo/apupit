@@ -57,12 +57,14 @@ export default function Editor({ note }) {
   const page = useRef(), [vers, setVers] = useState(false), [heads, setHeads] = useState([]), [words, setWords] = useState(0), [ren, setRen] = useState(false), file = useDesk()?.[note.id]?.file
   const outline = ed => { const h = []; ed.state.doc.descendants((n, pos) => { if (n.type.name === 'heading') h.push({ t: n.textContent, l: n.attrs.level, pos }); return n.type.name === 'doc' }); setHeads(h); setWords((ed.state.doc.textBetween(0, ed.state.doc.content.size, ' ', ' ').match(/[\p{L}\d]+/gu) || []).length) }
   const images = (view, files, pos) => { const im = [...(files || [])].filter(f => f.type.startsWith('image/')); if (!im.length) return false; im.forEach(async f => { const n = view.state.schema.nodes.image.create({ src: await readFile(f) }); view.dispatch(pos != null ? view.state.tr.insert(pos, n) : view.state.tr.replaceSelectionWith(n)) }); return true }
-  const law = () => lawOfSubject(get().notes.find(n => n.id === note.id)?.subject || ''), live = useRef()
+  const law = () => lawOfSubject(get().notes.find(n => n.id === note.id)?.subject || ''), live = useRef(), own = useRef(null)
   // odhaczanie działa też przy czytaniu
   const tick = (node, checked) => { const v = live.current?.view; let at = -1; v?.state.doc.descendants((n, pos) => { if (n === node) at = pos; return at < 0 }); if (at < 0) return false; v.dispatch(v.state.tr.setNodeMarkup(at, undefined, { ...node.attrs, checked })); return true }
   const ed = useEditor({ extensions: [...extensions.filter(x => x.name !== 'taskItem'), TaskItem.configure({ nested: true, onReadOnlyChecked: tick }), Refs.configure({ law }), Hasla.configure({ law }), Hide.configure({ onTap: id => setShown(s => { const x = new Set(s); x.has(id) ? x.delete(id) : x.add(id); return x }) })], content: note.doc, shouldRerenderOnTransaction: false,
     editorProps: { attributes: { class: 'paper', spellcheck: 'true', lang: 'pl' }, handlePaste: (v, e) => !e.clipboardData.getData('text/html') && images(v, e.clipboardData.files), handleDrop: (v, e) => images(v, e.dataTransfer?.files, v.posAtCoords({ left: e.clientX, top: e.clientY })?.pos) },
-    onCreate: ({ editor }) => outline(editor), onUpdate: ({ editor }) => { editNote(note.id, { doc: editor.getJSON() }); outline(editor) } }, [note.id])
+    onCreate: ({ editor }) => outline(editor), onUpdate: ({ editor }) => { editNote(note.id, { doc: (own.current = editor.getJSON()) }); outline(editor) } }, [note.id])
+  // treść zmieniona na drugim urządzeniu pojawia się od razu, a kursor zostaje na miejscu
+  useEffect(() => { if (!ed || own.current === note.doc) return; if (own.current && own.id === note.id && JSON.stringify(ed.getJSON()) !== JSON.stringify(note.doc)) { const p = ed.state.selection.from; ed.commands.setContent(note.doc, { emitUpdate: false }); ed.commands.setTextSelection(Math.min(p, ed.state.doc.content.size)); outline(ed) } own.current = note.doc; own.id = note.id }, [ed, note.doc, note.id])
   live.current = ed
   useEffect(() => { ed && refreshRefs(ed) }, [ed, note.subject])
   useEffect(() => { if (!ed) return; setCan(ed, edit && !hide); if (!hide) setHasla(ed, !edit) }, [ed, edit, hide])

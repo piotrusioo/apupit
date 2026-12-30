@@ -12,10 +12,10 @@ export const get = () => S
 const set = p => { S = { ...S, ...p }; subs.forEach(f => f()) }
 export const useStore = () => useSyncExternalStore(f => (subs.add(f), () => subs.delete(f)), get)
 
-async function flush() {
+export async function flush() {
   clearTimeout(timer); timer = null
   const n = [...dirty.values()], d = dbDirty && S.db; dirty.clear(); dbDirty = false
-  try { for (const x of n) await window.api.saveNote(x); if (d) await window.api.saveDb(d) } catch (e) { n.forEach(x => dirty.has(x.id) || dirty.set(x.id, x)); toast('Nie udało się zapisać na dysku: ' + e.message) }
+  try { for (const x of n) await window.api.saveNote(x); if (d) await window.api.saveDb(d); return true } catch (e) { if (d) dbDirty = true; n.forEach(x => dirty.has(x.id) || dirty.set(x.id, x)); toast('Nie udało się zapisać na dysku: ' + e.message) }
 }
 const later = () => { clearTimeout(timer); timer = setTimeout(flush, 500) }
 window.addEventListener('beforeunload', () => { if (dirty.size || dbDirty) window.api.flush({ notes: [...dirty.values()], db: dbDirty ? S.db : null }) })
@@ -32,6 +32,7 @@ export async function init() {
   window.api.on('update', update => set({ update }))
   const open = async d => { if (d.view) go(d.view, d.view === 'quiz' ? { due: true } : {}); if (d.files?.length) (await import('./lib/import.js')).importFiles(d.files) }
   window.api.on('goto', open); open({ view: to, files })
+  import('./lib/wifi.js').then(w => w.initWifi()).catch(() => {})
   if (S.db.settings.autoUpdate) setTimeout(() => window.api.updateCheck(), 2500)
 }
 let tt
@@ -64,6 +65,8 @@ export function editNote(id, f) {
 }
 // Notatki po połączeniu z drugim urządzeniem: zapis bez zmiany daty, żeby nie udawały świeżo edytowanych
 export function putNotes(l) { const m = new Map(l.map(n => [n.id, n])); set({ notes: [...S.notes.map(n => m.get(n.id) || n), ...l.filter(n => !S.notes.some(x => x.id === n.id))] }); l.forEach(n => dirty.set(n.id, n)); later() }
+// Notatki usunięte na drugim urządzeniu trafiają do kosza także tutaj
+export async function dropNotes(ids) { const x = new Set(ids); ids.forEach(id => dirty.delete(id)); set({ notes: S.notes.filter(n => !x.has(n.id)), view: x.has(S.view.id) ? { name: 'notatki' } : S.view }); const desk = window.api.phone ? null : await import('./lib/desk.js'); for (const id of ids) { await window.api.trashNote(id); await desk?.deskRemove(id) } }
 export async function removeNote(id) {
   const n = S.notes.find(x => x.id === id); dirty.delete(id)
   set({ notes: S.notes.filter(x => x.id !== id), view: S.view.id === id ? { name: 'notatki' } : S.view })

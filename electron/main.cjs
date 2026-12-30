@@ -158,6 +158,20 @@ ipcMain.handle('ai', async (_e, { prompt, model }) => {
 })
 ipcMain.handle('aiStop', () => stream?.abort())
 
+// ---------- telefon przez Wi-Fi ----------
+const wifiFile = () => path.join(app.getPath('userData'), 'wifi.bin'), asks = new Map(); let wifi, askN = 0
+app.whenReady().then(() => {
+  wifi = require('./wifi.cjs')({
+    load: () => { try { return JSON.parse(safeStorage.decryptString(fs.readFileSync(wifiFile()))) } catch { return null } },
+    save: c => fs.writeFileSync(wifiFile(), safeStorage.encryptString(JSON.stringify(c))), tell: s => send('wifi', s),
+    ask: m => new Promise(ok => { if (!ready || !win || win.isDestroyed()) return ok(null); const n = ++askN, t = setTimeout(() => { asks.delete(n); ok(null) }, 60000); asks.set(n, a => { clearTimeout(t); ok(a) }); send('wifi:ask', { n, m }) }),
+  })
+})
+ipcMain.handle('wifiState', () => wifi.state())
+ipcMain.handle('wifiOn', (_e, v) => { if (v && !safeStorage.isEncryptionAvailable()) throw new Error('System nie pozwala bezpiecznie zapisać kodu.'); return wifi.on(v) })
+ipcMain.handle('wifiNew', () => wifi.renew())
+ipcMain.handle('wifiReply', (_e, { n, a }) => { asks.get(n)?.(a); asks.delete(n) })
+
 // ---------- aktualizacje ----------
 let updater
 const say = d => { send('update', { current: VERSION, at: Date.now(), ...d }); return d }
