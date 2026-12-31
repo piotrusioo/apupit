@@ -30,7 +30,7 @@ export async function init() {
   subs.add(() => { if (S.notes !== seen) { seen = S.notes; desk.deskLater() } })
   desk.deskLater(1500)
   window.api.on('closing', async () => { await flush(); await desk.syncDesk().catch(() => {}); window.api.closed() })
-  window.api.on('update', update => set({ update }))
+  window.api.on('update', update => { set({ update }); if (window.api.phone && update.state === 'jest' && S.view.name !== 'ustawienia') toast(`Jest nowa wersja ${update.version}`, { label: 'Zobacz', run: () => go('ustawienia') }) })
   const open = async d => { if (d.view) go(d.view, d.view === 'quiz' ? { due: true } : {}); if (d.files?.length) (await import('./lib/import.js')).importFiles(d.files) }
   window.api.on('goto', open); open({ view: to, files })
   import('./lib/wifi.js').then(w => w.initWifi()).catch(() => {})
