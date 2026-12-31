@@ -51,6 +51,9 @@ jobs:
       - run: npx vite build
       - run: npx cap add android
       - run: node tools/android.cjs
+      - name: Wydanie wymaga stałego klucza
+        if: startsWith(github.ref, 'refs/tags/') && env.KLUCZ == ''
+        run: echo 'Brak sekretu ANDROID_KLUCZ' && exit 1
       # Bez stałego klucza każda wersja ma inny podpis i nie zainstaluje się na poprzednią
       - name: Stały klucz podpisu, jeśli jest w sekretach
         if: env.KLUCZ != ''
