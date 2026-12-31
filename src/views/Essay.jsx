@@ -3,6 +3,7 @@ import { EditorContent, useEditor } from '@tiptap/react'
 import { Placeholder } from '@tiptap/extensions'
 import * as I from 'lucide-react'
 import { extensions } from '../editor/extensions.jsx'
+import { Autokorekta } from '../editor/autokorekta.js'
 import { AiBox, View } from './Improve.jsx'
 import { GRUPY, ZWROTY, esej, essayPrompt, wskazowki } from '../lib/esej.js'
 import { readImproved } from '../lib/ai.js'
@@ -10,7 +11,7 @@ import { toNB } from '../lib/nb.js'
 import { addNote, editNote, get, go, snapshot, toast } from '../store.js'
 import { base } from '../lib/names.js'
 import { plural } from '../lib/learn.js'
-const ext = [...extensions.filter(x => x.name !== 'placeholder'), Placeholder.configure({ placeholder: 'Pisz tak, jak mówisz. Obok od razu powstaje wersja w stylu eseju.' })]
+const ext = [...extensions.filter(x => x.name !== 'placeholder'), Placeholder.configure({ placeholder: 'Pisz tak, jak mówisz. Obok od razu powstaje wersja w stylu eseju.' }), Autokorekta.configure({ on: () => get().db.settings.korekta !== false })]
 // podgląd zmienia się w trakcie pisania, więc podmienia treść zamiast budować edytor od nowa
 function Podglad({ doc }) { const ed = useEditor({ extensions, content: doc, editable: false, editorProps: { attributes: { class: 'paper' } } }, []); useEffect(() => { ed?.commands.setContent(doc, { emitUpdate: false }) }, [ed, doc]); return <EditorContent editor={ed} /> }
 export default function Essay({ note }) {

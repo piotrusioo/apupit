@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Zaslony } from '../ui-zaslony.jsx'
+import Korekta from '../ui-korekta.jsx'
+import { Autokorekta } from '../editor/autokorekta.js'
 import { pola } from '../lib/zaslony.js'
 import { useEditor, EditorContent, useEditorState } from '@tiptap/react'
 import * as I from 'lucide-react'
@@ -28,8 +30,8 @@ function cover(ed) {
   if (!x) return toast(all.length ? 'Kliknij najpierw obrazek, który chcesz zasłonić.' : 'Najpierw wstaw obrazek, na przykład zdjęcie schematu z tablicy.')
   return { pos: x.pos, src: x.n.attrs.src, pola: pola(x.n.toJSON()) }
 }
-function Bar({ ed }) {
-  const [zas, setZas] = useState(null), saveZas = l => { ed.view.dispatch(ed.state.tr.setNodeAttribute(zas.pos, 'zaslony', l.length ? l : null)); setZas(null); toast(l.length ? `Zasłony zapisane. Pytania z tego obrazka w quizie: ${l.length}` : 'Zasłony usunięte') }
+function Bar({ ed, note }) {
+  const [kor, setKor] = useState(false), [zas, setZas] = useState(null), saveZas = l => { ed.view.dispatch(ed.state.tr.setNodeAttribute(zas.pos, 'zaslony', l.length ? l : null)); setZas(null); toast(l.length ? `Zasłony zapisane. Pytania z tego obrazka w quizie: ${l.length}` : 'Zasłony usunięte') }
   const s = useEditorState({ editor: ed, selector: ({ editor: e }) => ({
     b: e.isActive('bold'), i: e.isActive('italic'), u: e.isActive('underline'), s: e.isActive('strike'), ul: e.isActive('bulletList'), ol: e.isActive('orderedList'), tl: e.isActive('taskList'), tb: e.isActive('table'), h: [1, 2, 3].find(l => e.isActive('heading', { level: l })) || 0,
     z: e.isActive('zak') ? e.getAttributes('zak').kind : '', al: ['center', 'right', 'justify'].find(a => e.isActive({ textAlign: a })) || 'left', undo: e.can().undo(), redo: e.can().redo(), font: e.getAttributes('textStyle').fontFamily || '', size: e.getAttributes('textStyle').fontSize || '', color: e.getAttributes('textStyle').color || COLORS[0] }) })
@@ -38,7 +40,7 @@ function Bar({ ed }) {
   const pic = async () => { for (const f of await window.api.pick({ name: 'Obrazy', ext: ['png', 'jpg', 'jpeg', 'gif', 'webp'], multi: true })) c().setImage({ src: await readFile(new Blob([f.data], { type: 'image/' + f.name.split('.').pop().toLowerCase().replace('jpg', 'jpeg') })) }).run() }
   const ins = (type, attrs, content) => c().insertContent({ type, attrs, content }).run()
   return <div className="toolbar" role="toolbar" aria-label="Formatowanie">
-    <div className="tg"><B icon={I.Undo2} label="Cofnij (Ctrl+Z)" disabled={!s.undo} onClick={() => c().undo().run()} /><B icon={I.Redo2} label="Ponów (Ctrl+Y)" disabled={!s.redo} onClick={() => c().redo().run()} /></div>
+    <div className="tg"><B icon={I.Undo2} label="Cofnij (Ctrl+Z)" disabled={!s.undo} onClick={() => c().undo().run()} /><B icon={I.Redo2} label="Ponów (Ctrl+Y)" disabled={!s.redo} onClick={() => c().redo().run()} /><B icon={I.SpellCheck} label="Popraw przecinki i pisownię w całej notatce" onClick={() => setKor(true)} />{kor && <Korekta ed={ed} onApply={() => editNote(note.id, snapshot(get().notes.find(n => n.id === note.id), 'Przed poprawą pisowni'))} onClose={() => setKor(false)} />}</div>
     <div className="tg">
       <select aria-label="Styl" value={s.h} onChange={e => (+e.target.value ? c().setHeading({ level: +e.target.value }).run() : c().setParagraph().run())}><option value="0">Tekst</option><option value="1">Tytuł</option><option value="2">Dział</option><option value="3">Podpunkt</option></select>
       <select aria-label="Krój pisma" value={s.font} onChange={e => (e.target.value ? c().setFontFamily(e.target.value).run() : c().unsetFontFamily().run())}>{FONTS.map(f => <option key={f[0]} value={f[0]}>{f[1]}</option>)}</select>
@@ -70,7 +72,7 @@ export default function Editor({ note }) {
   const law = () => lawOfSubject(get().notes.find(n => n.id === note.id)?.subject || ''), live = useRef(), own = useRef(null)
   // odhaczanie działa też przy czytaniu
   const tick = (node, checked) => { const v = live.current?.view; let at = -1; v?.state.doc.descendants((n, pos) => { if (n === node) at = pos; return at < 0 }); if (at < 0) return false; v.dispatch(v.state.tr.setNodeMarkup(at, undefined, { ...node.attrs, checked })); return true }
-  const ed = useEditor({ extensions: [...extensions.filter(x => x.name !== 'taskItem'), TaskItem.configure({ nested: true, onReadOnlyChecked: tick }), Refs.configure({ law }), Hasla.configure({ law }), Hide.configure({ onTap: id => setShown(s => { const x = new Set(s); x.has(id) ? x.delete(id) : x.add(id); return x }) })], content: note.doc, shouldRerenderOnTransaction: false,
+  const ed = useEditor({ extensions: [...extensions.filter(x => x.name !== 'taskItem'), TaskItem.configure({ nested: true, onReadOnlyChecked: tick }), Autokorekta.configure({ on: () => get().db.settings.korekta !== false }), Refs.configure({ law }), Hasla.configure({ law }), Hide.configure({ onTap: id => setShown(s => { const x = new Set(s); x.has(id) ? x.delete(id) : x.add(id); return x }) })], content: note.doc, shouldRerenderOnTransaction: false,
     editorProps: { attributes: { class: 'paper', spellcheck: 'true', lang: 'pl' }, handlePaste: (v, e) => !e.clipboardData.getData('text/html') && images(v, e.clipboardData.files), handleDrop: (v, e) => images(v, e.dataTransfer?.files, v.posAtCoords({ left: e.clientX, top: e.clientY })?.pos) },
     onCreate: ({ editor }) => outline(editor), onUpdate: ({ editor }) => { editNote(note.id, { doc: (own.current = editor.getJSON()) }); outline(editor) } }, [note.id])
   // treść zmieniona na drugim urządzeniu pojawia się od razu, a kursor zostaje na miejscu
@@ -103,7 +105,7 @@ export default function Editor({ note }) {
         <button className="btn" onClick={() => go('popraw', { id: note.id })}><I.Highlighter size={18} /> Popraw notatkę</button><button className="btn primary" onClick={() => mode(false)}><I.Check size={18} /> Gotowe</button></>
         : <><Tag s={note.subject} />{!hide && <><button className="btn" onClick={() => mode(true)}><I.Pencil size={17} /> Edytuj</button><button className="btn" title="Zostają same hasła, a resztę odkrywasz po kolei" onClick={() => hiding(true)}><I.EyeOff size={18} /> Zasłoń</button></>}<button className="btn" onClick={() => go('quiz', { id: note.id })}><I.BrainCircuit size={18} /> Zrób quiz</button></>}
       <button className="btn" aria-pressed={panel} title="Spis treści, postępy i zapis do pliku" onClick={() => setSettings({ panel: !panel })}><I.PanelRight size={18} /> Spis i opcje</button></header>
-    {hide ? <HideBar ed={ed} side={side} setSide={x => { setShown(new Set()); setSid(x) }} kinds={kinds} setKinds={setKinds} shown={shown} setShown={setShown} onEnd={() => hiding(false)} /> : edit && <Bar ed={ed} />}
+    {hide ? <HideBar ed={ed} side={side} setSide={x => { setShown(new Set()); setSid(x) }} kinds={kinds} setKinds={setKinds} shown={shown} setShown={setShown} onEnd={() => hiding(false)} /> : edit && <Bar ed={ed} note={note} />}
     <div className="ed-body"><div className={`desk-area kol ${hide ? 'hiding' : ''}`} ref={page}><EditorContent editor={ed} /></div>
       {panel && <aside className="ed-side">
         <details open className="toc"><summary>Spis treści</summary>{heads.length ? heads.map((h, i) => { const s = byHead(h.t); return <button key={i} className={`l${h.l}`} onClick={() => jump(h.pos)}>{s && <i className={`dot w-${s.k}`} title={KOLOR[s.k]} />}{h.t || 'Bez tytułu'}</button> }) : <p className="hint">Użyj stylu „Dział”, a rozdziały pojawią się tutaj.</p>}</details>
