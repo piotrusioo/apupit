@@ -1,6 +1,7 @@
 Nowości w 1.7.0:
 
 - Autokorekta w notatkach: przecinki, odstępy, wielkie litery i częste literówki, na bieżąco albo w całej notatce
+- Gemini na własnym kluczu, z instrukcją krok po kroku w Ustawieniach (na komputerze)
 - Pisanie eseju: piszesz po swojemu, a program zmienia to na styl prawniczy i podpowiada, czego brakuje
 - Mądrzejsze powtórki: każde pytanie wraca wtedy, gdy zaczynasz je zapominać
 - Zwierzak przesypia do 2 dni przerwy w tygodniu, a seria trwa dalej

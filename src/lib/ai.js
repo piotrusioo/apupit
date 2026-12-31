@@ -1,6 +1,13 @@
 import { toNB, fromNB } from './nb.js'
 import { fromAI } from './quiz.js'
 
+// Z którego AI korzysta program; każde ma własny klucz i model
+export const AI = {
+  gemini: { nazwa: 'Gemini', firma: 'Google', modele: [['gemini-3.8-flash', 'Gemini 3.8 Flash (ma darmowy limit)'], ['gemini-4-carbon', 'Gemini 4 Carbon (dokładniejszy, płatny)']] },
+  anthropic: { nazwa: 'Claude', firma: 'Anthropic', modele: [['claude-opus-5-6', 'Claude Opus 5.6 (najdokładniejszy)'], ['claude-sonnet-5-6', 'Claude Sonnet 5.6 (tańszy)'], ['claude-haiku-5-5', 'Claude Haiku 5.5 (najtańszy)']] },
+}
+export const aiKto = s => { const kto = s.aiKto === 'gemini' ? 'gemini' : 'anthropic'; return { kto, firma: AI[kto].firma, model: kto === 'gemini' ? s.modelGemini || AI.gemini.modele[0][0] : s.model } }
+
 const FORMAT = `Zapis notatki:
 # Tytuł, ## Dział, ### Podpunkt
 Zwykły akapit, **pogrubienie**, *kursywa*, listy "- " i "1. " (zagnieżdżenie: dwie spacje), listy zadań "- [ ] ", tabele z kreskami |.

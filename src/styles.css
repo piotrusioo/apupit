@@ -293,3 +293,5 @@ dialog{max-width:100vw!important;width:calc(100vw - 20px)!important;max-height:c
 
 .kor{animation:kor 1.5s ease-out}@keyframes kor{0%{background:#ffe45c}100%{background:#ffe45c00}}@media(prefers-reduced-motion:reduce){.kor{animation:none;background:#ffe45c88}}
 .korl{list-style:none;margin:14px 0;padding:0;max-height:46vh;overflow:auto;border-block:1px solid var(--line)}.korl li+li{border-top:1px solid var(--line)}.korl label{display:flex;gap:12px;align-items:flex-start;padding:9px 4px;font-size:16px;line-height:1.45}.korl input{margin-top:4px;flex:none}.korl span{min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}.korl ins{text-decoration:none;font-weight:700;background:#ffe45c;color:#17233f;border-radius:3px;padding:0 3px}.korl s{color:var(--mute)}
+
+.kroki{margin:12px 0;padding-left:22px;display:grid;gap:7px;max-width:70ch}

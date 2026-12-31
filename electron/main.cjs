@@ -139,16 +139,21 @@ ipcMain.handle('saveAs', async (_e, { name, ext, data }) => {
 const pdf = async () => { win.setBackgroundColor('#ffffff'); try { return await win.webContents.printToPDF({ printBackground: true, pageSize: 'A4', margins: { top: 0.6, bottom: 0.6, left: 0.6, right: 0.6 } }) } finally { win.setBackgroundColor(tlo()) } }
 
 // ---------- AI (klucz użytkownika, zaszyfrowany przez system) ----------
-const keyFile = () => path.join(app.getPath('userData'), 'klucz.bin')
-const getKey = () => { try { return safeStorage.decryptString(fs.readFileSync(keyFile())) } catch { return '' } }
-ipcMain.handle('hasKey', () => !!getKey())
-ipcMain.handle('setKey', (_e, k) => {
-  if (!k) { fs.rmSync(keyFile(), { force: true }); return false }
+const keyFile = kto => path.join(app.getPath('userData'), kto === 'gemini' ? 'klucz-gemini.bin' : 'klucz.bin')
+const getKey = kto => { try { return safeStorage.decryptString(fs.readFileSync(keyFile(kto))) } catch { return '' } }
+ipcMain.handle('hasKey', (_e, kto) => !!getKey(kto))
+ipcMain.handle('setKey', (_e, { kto, k }) => {
+  if (!k) { fs.rmSync(keyFile(kto), { force: true }); return false }
   if (!safeStorage.isEncryptionAvailable()) throw new Error('System nie pozwala bezpiecznie zapisać klucza.')
-  fs.writeFileSync(keyFile(), safeStorage.encryptString(k.trim())); return true
+  fs.writeFileSync(keyFile(kto), safeStorage.encryptString(k.trim())); return true
 })
 let stream
-ipcMain.handle('ai', async (_e, { prompt, model }) => {
+ipcMain.handle('ai', async (_e, { prompt, model, kto }) => {
+  if (kto === 'gemini') {
+    const key = getKey(kto); if (!key) return { error: 'Najpierw dodaj klucz Gemini w Ustawieniach.' }
+    const c = stream = new AbortController(); let n = 0
+    try { return await require('./gemini.cjs').gemini({ key, model, prompt, signal: c.signal, onText: t => { n += t.length; send('ai:progress', n) } }) } finally { stream = null }
+  }
   const { default: Anthropic } = await import('@anthropic-ai/sdk')
   const apiKey = getKey(); if (!apiKey) return { error: 'Najpierw dodaj klucz API w Ustawieniach.' }
   const client = new Anthropic({ apiKey })

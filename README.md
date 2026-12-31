@@ -41,7 +41,7 @@ Na start wybierasz zwierzaka. Żyje z Twojej nauki. Za dobre odpowiedzi dostajes
 
 ## Prywatność
 
-Notatki zostają na Twoim komputerze: w `%APPDATA%\apupit` i jako pliki Worda w folderze na pulpicie. Raz dziennie zapisuje się kopia w Dokumentach, w folderze „apupit kopie” (na Androidzie w Dokumentach telefonu). To zwykły plik bez hasła, a wyłączysz go w Ustawieniach. Usunięte notatki leżą w Koszu. Program działa bez konta. Z internetem łączy się, żeby sprawdzić aktualizację. Jeśli dodasz własny klucz API Anthropic i użyjesz funkcji AI, wyśle do Anthropic treść, nad którą ma pracować.
+Notatki zostają na Twoim komputerze: w `%APPDATA%\apupit` i jako pliki Worda w folderze na pulpicie. Raz dziennie zapisuje się kopia w Dokumentach, w folderze „apupit kopie” (na Androidzie w Dokumentach telefonu). To zwykły plik bez hasła, a wyłączysz go w Ustawieniach. Usunięte notatki leżą w Koszu. Program działa bez konta. Z internetem łączy się, żeby sprawdzić aktualizację. Jeśli dodasz własny klucz API Gemini albo Claude i użyjesz funkcji AI, wyśle do Google albo Anthropic treść, nad którą ma pracować.
 
 ## Zanim zaufasz
 

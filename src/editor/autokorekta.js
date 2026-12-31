@@ -29,7 +29,7 @@ export const Autokorekta = Extension.create({
       const o = rodzaj(state.doc, start); if (!o) return
       const t = tekst(node), glowa = t.slice(0, kon); if (!caly && !/[\s.,;:!?)"”]$/.test(glowa)) return
       // poprawiamy tylko to, co właśnie zostało napisane, i każde miejsce raz: cofnięta zmiana nie wraca
-      const od = Math.max(0, glowa.trimEnd().length - 42), l = poprawki(glowa, o).filter(e => { if (e.b > kon || (e.a < od && !(e.g === 'wielka' && !e.a))) return false; if (e.g === 'odstep' && !e.s && /^ +$/.test(glowa.slice(e.a)) ) return false; const k = `${start}|${e.g}|${(glowa.slice(0, e.a).match(/\S+\s*$/) || [''])[0].trim()}|${(glowa.slice(e.b).match(/[\p{L}\d]+/u) || [''])[0]}`; if (juz.has(k)) return false; juz.add(k); return true })
+      const od = Math.max(0, glowa.trimEnd().length - 42), l = poprawki(glowa, o).filter(e => { if (e.b > kon || (e.a < od && !(e.g === 'wielka' && !e.a))) return false; if (e.g === 'odstep' && !e.s && /^ +$/.test(glowa.slice(e.a)) ) return false; const k = `${start}|${e.g}|${glowa.slice(0, e.a).trim().split(/\s+/).slice(-4).join(' ')}|${glowa.slice(e.a, e.b)}|${(glowa.slice(e.b).match(/[\p{L}\d]+/u) || [''])[0]}`; if (juz.has(k)) return false; juz.add(k); return true })
       if (!l.length) return
       const tr = wstaw(closeHistory(state.tr), l.map(e => ({ ...e, a: start + e.a, b: start + e.b }))), m = state.storedMarks; if (m) tr.setStoredMarks(m)
       let d = 0; const gdzie = l.map(e => { const a = start + e.a + d; d += e.s.length - (e.b - e.a); return [a, a + e.s.length] }).filter(([a, b]) => b > a)
