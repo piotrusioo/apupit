@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { Zaslony } from '../ui-zaslony.jsx'
+import { pola } from '../lib/zaslony.js'
 import { useEditor, EditorContent, useEditorState } from '@tiptap/react'
 import * as I from 'lucide-react'
 import { TaskItem } from '@tiptap/extension-list'
@@ -19,7 +21,15 @@ const FONTS = [['', 'Literata'], ['Sofia Sans', 'Sofia Sans'], ['Arial', 'Arial'
 const COLORS = ['#17233f', '#c8202f', '#1b4fae', '#007f68', '#a85400', '#6a4ce2']
 export const readFile = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f) })
 
+// Zasłaniamy zaznaczony obrazek, a gdy w notatce jest tylko jeden, to właśnie ten
+function cover(ed) {
+  const all = []; ed.state.doc.descendants((n, pos) => { if (n.type.name === 'image') all.push({ n, pos }) })
+  const x = ed.state.selection.node?.type.name === 'image' ? all.find(y => y.pos === ed.state.selection.from) : all.length === 1 && all[0]
+  if (!x) return toast(all.length ? 'Kliknij najpierw obrazek, który chcesz zasłonić.' : 'Najpierw wstaw obrazek, na przykład zdjęcie schematu z tablicy.')
+  return { pos: x.pos, src: x.n.attrs.src, pola: pola(x.n.toJSON()) }
+}
 function Bar({ ed }) {
+  const [zas, setZas] = useState(null), saveZas = l => { ed.view.dispatch(ed.state.tr.setNodeAttribute(zas.pos, 'zaslony', l.length ? l : null)); setZas(null); toast(l.length ? `Zasłony zapisane. Pytania z tego obrazka w quizie: ${l.length}` : 'Zasłony usunięte') }
   const s = useEditorState({ editor: ed, selector: ({ editor: e }) => ({
     b: e.isActive('bold'), i: e.isActive('italic'), u: e.isActive('underline'), s: e.isActive('strike'), ul: e.isActive('bulletList'), ol: e.isActive('orderedList'), tl: e.isActive('taskList'), tb: e.isActive('table'), h: [1, 2, 3].find(l => e.isActive('heading', { level: l })) || 0,
     z: e.isActive('zak') ? e.getAttributes('zak').kind : '', al: ['center', 'right', 'justify'].find(a => e.isActive({ textAlign: a })) || 'left', undo: e.can().undo(), redo: e.can().redo(), font: e.getAttributes('textStyle').fontFamily || '', size: e.getAttributes('textStyle').fontSize || '', color: e.getAttributes('textStyle').color || COLORS[0] }) })
@@ -39,7 +49,7 @@ function Bar({ ed }) {
     <div className="tg markers">{Object.entries(ZAK).map(([k, l], i) => <button key={k} className={`mk k-${k} ${s.z === k ? 'on' : ''}`} aria-pressed={s.z === k} title={`${l} (Alt+${i + 1})`} onMouseDown={e => e.preventDefault()} onClick={() => c().zakresl(k).run()}>{l}</button>)}</div>
     <div className="tg"><B icon={I.List} label="Punktory" on={s.ul} onClick={() => c().toggleBulletList().run()} /><B icon={I.ListOrdered} label="Numerowanie" on={s.ol} onClick={() => c().toggleOrderedList().run()} /><B icon={I.ListChecks} label="Lista kontrolna" on={s.tl} onClick={() => c().toggleTaskList().run()} />
       {[['left', I.TextAlignStart, 'Do lewej'], ['center', I.TextAlignCenter, 'Wyśrodkuj'], ['right', I.TextAlignEnd, 'Do prawej'], ['justify', I.TextAlignJustify, 'Wyjustuj']].map(([a, Ic, l]) => <B key={a} icon={Ic} label={l} on={s.al === a} onClick={() => c().setTextAlign(a).run()} />)}</div>
-    <div className="tg"><B icon={I.Table2} label="Wstaw tabelę" onClick={() => c().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()} /><B icon={I.ImagePlus} label="Wstaw obraz" onClick={pic} /><B icon={I.ChartColumn} label="Wstaw wykres" onClick={() => ins('wykres', { kind: 'slupki', title: '', unit: '', rows: [['', ''], ['', ''], ['', '']] })} /><B icon={I.Network} label="Wstaw mapę myśli" onClick={() => ins('mapa', { kind: 'mapa', title: '', text: 'Temat\n  Pierwsza gałąź\n    Szczegół\n  Druga gałąź' })} /><B icon={I.ArrowDownNarrowWide} label="Wstaw schemat krok po kroku" onClick={() => ins('mapa', { kind: 'schemat', title: '', text: 'Pierwszy krok\nDrugi krok\nTrzeci krok' })} /><B icon={I.Milestone} label="Wstaw oś czasu" onClick={() => ins('mapa', { kind: 'os', title: '', text: '1997 | Uchwalenie Konstytucji RP' })} />
+    <div className="tg"><B icon={I.Table2} label="Wstaw tabelę" onClick={() => c().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()} /><B icon={I.ImagePlus} label="Wstaw obraz" onClick={pic} /><B icon={I.ScanEye} label="Zasłoń fragmenty obrazka do quizu" onClick={() => setZas(cover(ed) || null)} />{zas && <Zaslony src={zas.src} pola={zas.pola} onSave={saveZas} onClose={() => setZas(null)} />}<B icon={I.ChartColumn} label="Wstaw wykres" onClick={() => ins('wykres', { kind: 'slupki', title: '', unit: '', rows: [['', ''], ['', ''], ['', '']] })} /><B icon={I.Network} label="Wstaw mapę myśli" onClick={() => ins('mapa', { kind: 'mapa', title: '', text: 'Temat\n  Pierwsza gałąź\n    Szczegół\n  Druga gałąź' })} /><B icon={I.ArrowDownNarrowWide} label="Wstaw schemat krok po kroku" onClick={() => ins('mapa', { kind: 'schemat', title: '', text: 'Pierwszy krok\nDrugi krok\nTrzeci krok' })} /><B icon={I.Milestone} label="Wstaw oś czasu" onClick={() => ins('mapa', { kind: 'os', title: '', text: '1997 | Uchwalenie Konstytucji RP' })} />
       <select aria-label="Wstaw ramkę" value="" onChange={e => ins('ramka', { kind: e.target.value, title: e.target.value === 'def' || e.target.value === 'art' ? '' : RAMKI[e.target.value][0] }, [{ type: 'paragraph' }])}><option value="" disabled>Ramka</option>{Object.entries(RAMKI).map(([k, v]) => <option key={k} value={k}>{v[0]}</option>)}</select></div>
     {s.tb && <div className="tg table-tools"><button onClick={() => c().addRowAfter().run()}>+ wiersz</button><button onClick={() => c().addColumnAfter().run()}>+ kolumna</button><button onClick={() => c().deleteRow().run()}>Usuń wiersz</button><button onClick={() => c().deleteColumn().run()}>Usuń kolumnę</button><button onClick={() => c().mergeOrSplit().run()}>Scal lub podziel</button><button onClick={() => c().deleteTable().run()}>Usuń tabelę</button></div>}
   </div>
@@ -66,6 +76,8 @@ export default function Editor({ note }) {
   // treść zmieniona na drugim urządzeniu pojawia się od razu, a kursor zostaje na miejscu
   useEffect(() => { if (!ed || own.current === note.doc) return; if (own.current && own.id === note.id && JSON.stringify(ed.getJSON()) !== JSON.stringify(note.doc)) { const p = ed.state.selection.from; ed.commands.setContent(note.doc, { emitUpdate: false }); ed.commands.setTextSelection(Math.min(p, ed.state.doc.content.size)); outline(ed) } own.current = note.doc; own.id = note.id }, [ed, note.doc, note.id])
   live.current = ed
+  // z wyszukiwarki od razu do znalezionego akapitu
+  useEffect(() => { const b = get().view.blok; if (!ed || b == null) return; const t = setTimeout(() => { const el = ed.view.dom.children[b]; el?.scrollIntoView({ block: 'center' }); el?.animate([{ background: '#ffe45c' }, { background: '#ffe45c00' }], 2200) }, 120); return () => clearTimeout(t) }, [ed])
   useEffect(() => { ed && refreshRefs(ed) }, [ed, note.subject])
   useEffect(() => { if (!ed) return; setCan(ed, edit && !hide); if (!hide) setHasla(ed, !edit) }, [ed, edit, hide])
   // po zmianie trybu zostań w tym samym miejscu notatki

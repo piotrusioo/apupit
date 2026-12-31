@@ -1,4 +1,7 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
+import { naDzis } from '../data/ciekawostki.js'
+import { LAWS } from '../lib/laws.js'
+import { showLaw } from '../ui-law.jsx'
 import * as I from 'lucide-react'
 import { useStore, go, setDb, addNote } from '../store.js'
 import { Plate, Tag, Level, Desk, Streak } from '../ui.jsx'
@@ -18,6 +21,11 @@ export function Tasks() {
   return <div className="tasks">{db.tasks.map(x => <div className={`task ${x.done ? 'done' : ''}`} key={x.id}><label><input type="checkbox" checked={x.done} onChange={() => setDb(d => ({ tasks: d.tasks.map(y => (y.id === x.id ? { ...y, done: !y.done } : y)) }))} /><span>{x.text}</span></label><button className="ghost" title="Usuń z listy" onClick={() => setDb(d => ({ tasks: d.tasks.filter(y => y.id !== x.id) }))}><I.X size={15} /></button></div>)}
     <form onSubmit={add} className="row"><input value={t} onChange={e => setT(e.target.value)} placeholder="Co masz do zrobienia?" aria-label="Nowe zadanie" /><button className="btn small" type="submit" title="Dodaj zadanie"><I.Plus size={16} /></button></form></div>
 }
+function Ciekawostka() {
+  const [now, setNow] = useState(() => new Date()); useEffect(() => { const t = setInterval(() => setNow(new Date()), 6e4); return () => clearInterval(t) }, [])
+  const [law, art, text] = naDzis(now)
+  return <section className="panel ciek"><I.Lightbulb size={26} aria-hidden="true" /><div><h2>Ciekawostka na dziś</h2><p>{text}</p><button className="ref link" onClick={e => showLaw(e.currentTarget, law, art)}>Zobacz art. {art}, {LAWS[law].short}</button></div></section>
+}
 export default function Home() {
   const { notes, db } = useStore()
   const ev = db.events.filter(e => daysTo(e.date) >= 0).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')))
@@ -31,8 +39,9 @@ export default function Home() {
     <div className="home-top">
       {big ? <Plate as="button" className="count" onClick={() => go('plan', { id: big.id })}><strong>{d}</strong><span><b>{d === 0 ? 'To dzisiaj' : plural(d, 'dzień', 'dni', 'dni')}</b><span>{TYPES[big.type][0]}: {big.title}</span><small>{nice(big.date, { weekday: 'long', day: 'numeric', month: 'long' })}{big.time && `, ${big.time}`}</small></span></Plate>
         : <Plate as="button" className="count" onClick={() => go('plan')}><strong>§</strong><span><b>Kiedy pierwszy egzamin?</b><span>Podaj datę, a dostaniesz plan i odliczanie.</span></span></Plate>}
-      <section className="panel today"><h2>Dzisiaj</h2>{total ? <><p><b className="n">{total}</b> {plural(total, 'pytanie czeka', 'pytania czekają', 'pytań czeka')} na powtórkę</p><button className="btn primary" onClick={() => go('quiz', { due: true })}><I.Play size={17} /> Powtórz teraz</button></> : <p>{today ? 'Powtórki zrobione.' : 'Nic nie czeka na powtórkę.'} <button className="inline" onClick={() => go('quiz')}>Wybierz quiz</button></p>}{part > 0 && <button className="btn" onClick={() => go('quiz', { plan: big.id })}><I.Route size={17} /> Porcja z planu ({part})</button>}<div className="kot"><button className="catb" title={`${moodText(pet.m, pet.name)} Wejdź do pokoju`} onClick={() => { if (!pet.down) meow(); go('pokoj') }}><Zywy m={pet.m} w={92} /><b>{pet.name}</b><Hearts /></button><Streak /></div><DrogaPasek name={pet.name} /></section>
+      <section className="panel today"><h2>Dzisiaj</h2>{total ? <><p><b className="n">{total}</b> {plural(total, 'pytanie czeka', 'pytania czekają', 'pytań czeka')} na powtórkę</p><button className="btn primary" onClick={() => go('quiz', { due: true })}><I.Play size={17} /> Powtórz teraz</button></> : <p>{today ? 'Powtórki zrobione.' : 'Nic nie czeka na powtórkę.'} <button className="inline" onClick={() => go('quiz')}>Wybierz quiz</button></p>}{part > 0 && <button className="btn" onClick={() => go('quiz', { plan: big.id })}><I.Route size={17} /> Porcja z planu ({part})</button>}<div className="kot"><button className="catb" title={`${pet.sen ? `${pet.name} przesypia dzień bez nauki, więc seria trwa.` : moodText(pet.m, pet.name)} Wejdź do pokoju`} onClick={() => { if (!pet.down) meow(); go('pokoj') }}><Zywy m={pet.m} w={92} sleep={pet.sen} /><b>{pet.name}</b><Hearts /></button><Streak /></div><DrogaPasek name={pet.name} /></section>
     </div>
+    <Ciekawostka />
     {!window.api.phone && <Wakacje />}
     <div className="home-grid">
       <section className="panel"><h2>Ostatnie notatki</h2>{last.length ? last.map(n => <button key={n.id} className="nrow" onClick={() => go('notatka', { id: n.id })}><span className="nt">{n.title}</span><Tag s={n.subject} /><Level p={noteLevel(n)} /></button>) : <p className="hint">Nie masz jeszcze notatek.</p>}<div className="row"><button className="btn small" onClick={() => go('notatka', { id: addNote().id })}><I.Plus size={16} /> Nowa</button><button className="btn small" title="Word, PowerPoint, .md lub .txt" onClick={pickFiles}><I.FileUp size={16} /> Wczytaj plik</button></div></section>

@@ -1,15 +1,16 @@
+import { join, joinHidden } from './pytania.js'
 // Łączenie danych z telefonu i komputera. Można wczytać ten sam plik wiele razy: nic się nie podwoi
 const byId = (a = [], b = []) => [...a, ...b.filter(x => !a.some(y => y.id === x.id))]
 export const maxes = (a = {}, b = {}) => { const o = { ...a }; for (const k in b) o[k] = Math.max(o[k] || 0, b[k] || 0); return o }
 export const deep = (a = {}, b = {}) => { const o = { ...b }; for (const k in a) o[k] = maxes(a[k], b[k]); return o }
-export function questions(mine, other) {
+export function questions(mine, other, ukryte = {}) {
   const o = new Map(other.map(q => [q.id, q])), ids = new Set(mine.map(q => q.id))
-  return [...mine.map(q => { const x = o.get(q.id); return x && (x.last || 0) > (q.last || 0) ? { ...q, box: x.box, last: x.last, seen: x.seen, ok: x.ok } : q }), ...other.filter(q => !ids.has(q.id) && q.src !== 'auto')]
+  return [...mine.map(q => { const x = o.get(q.id); return x ? join(q, x) : q }), ...other.filter(q => !ids.has(q.id) && (q.src !== 'auto' || q.own || ukryte[q.id]))].filter(q => !ukryte[q.id]?.off)
 }
 export const best = (a, b) => (!a || (b && (b.good > a.good || (b.good === a.good && b.s < a.s))) ? b || a || null : a)
 export function mergeNote(l, r) {
   const same = JSON.stringify(l.doc) === JSON.stringify(r.doc), newer = !same && (r.updatedAt || 0) > (l.updatedAt || 0), [win, lose] = newer ? [r, l] : [l, r]
-  const n = { ...win, questions: questions(win.questions || [], lose.questions || []) }
+  const uk = joinHidden(l.ukryte, r.ukryte), n = { ...win, questions: questions(win.questions || [], lose.questions || [], uk), ...(Object.keys(uk).length ? { ukryte: uk } : {}) }
   // starsza treść nie ginie: zostaje we „Wcześniejszych wersjach”
   const old = [...(l.versions || []), ...(r.versions || []).filter(v => !(l.versions || []).some(x => x.at === v.at))]
   if (!same && !old.some(v => JSON.stringify(v.doc) === JSON.stringify(lose.doc))) old.unshift({ at: lose.updatedAt || 0, label: newer ? 'Przed połączeniem' : 'Z drugiego urządzenia', doc: lose.doc })

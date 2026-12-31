@@ -77,11 +77,24 @@ const saveDb = d => writeSafe(path.join(dir(), 'baza.json'), JSON.stringify(d, n
 ipcMain.handle('saveNote', (_e, n) => saveNote(n))
 ipcMain.handle('saveDb', (_e, d) => saveDb(d))
 ipcMain.on('flush', (e, { notes, db }) => { try { notes.forEach(saveNote); if (db) saveDb(db); e.returnValue = true } catch { e.returnValue = false } })
-ipcMain.handle('trashNote', (_e, id) => { const f = path.join(notesDir(), safeId(id) + '.json'); if (fs.existsSync(f)) fs.renameSync(f, path.join(trashDir(), id + '.json')) })
+// czas zmiany pliku w koszu to chwila usunięcia
+const toTrash = (f, name) => { if (!fs.existsSync(f)) return; const t = path.join(trashDir(), name); fs.renameSync(f, t); fs.utimesSync(t, new Date(), new Date()) }
+ipcMain.handle('trashNote', (_e, id) => toTrash(path.join(notesDir(), safeId(id) + '.json'), id + '.json'))
+ipcMain.handle('trashList', () => fs.readdirSync(trashDir()).filter(f => f.endsWith('.json')).map(f => { const x = readJSON(path.join(trashDir(), f)); return x && { id: f.slice(0, -5), kind: f.startsWith('ksiazka-') ? 'ksiazka' : 'notatka', title: x.title, subject: x.subject || '', at: fs.statSync(path.join(trashDir(), f)).mtimeMs } }).filter(Boolean).sort((a, b) => b.at - a.at))
+ipcMain.handle('trashTake', (_e, key) => { const book = key.startsWith('ksiazka-'), id = safeId(book ? key.slice(8) : key), f = path.join(trashDir(), key + '.json'), x = readJSON(f); if (!x) return null; const to = path.join(book ? booksDir() : notesDir(), id + '.json'); if (!fs.existsSync(to)) fs.renameSync(f, to); return x })
+// ---------- automatyczna kopia: Dokumenty, folder „apupit kopie”, ostatnie 14 dni ----------
+const copyDir = () => path.join(process.env.APUPIT_DATA ? process.env.APUPIT_DATA : app.getPath('documents'), 'apupit kopie')
+ipcMain.handle('copySave', (_e, { name, data }) => {
+  if (!/^apupit \d{4}-\d\d-\d\d\.json$/.test(name)) throw new Error('Zła nazwa kopii')
+  fs.mkdirSync(copyDir(), { recursive: true }); writeSafe(path.join(copyDir(), name), data)
+  for (const f of fs.readdirSync(copyDir()).filter(f => /^apupit \d{4}-\d\d-\d\d\.json$/.test(f)).sort().slice(0, -14)) fs.unlinkSync(path.join(copyDir(), f))
+  return path.join(copyDir(), name)
+})
+ipcMain.handle('copyOpen', () => { fs.mkdirSync(copyDir(), { recursive: true }); return shell.openPath(copyDir()) })
 const booksDir = () => { const d = path.join(dir(), 'ksiazki'); fs.mkdirSync(d, { recursive: true }); return d }
 ipcMain.handle('saveBook', (_e, b) => writeSafe(path.join(booksDir(), safeId(b.id) + '.json'), JSON.stringify(b)))
 ipcMain.handle('loadBook', (_e, id) => readJSON(path.join(booksDir(), safeId(id) + '.json')))
-ipcMain.handle('trashBook', (_e, id) => { const f = path.join(booksDir(), safeId(id) + '.json'); if (fs.existsSync(f)) fs.renameSync(f, path.join(trashDir(), 'ksiazka-' + id + '.json')) })
+ipcMain.handle('trashBook', (_e, id) => toTrash(path.join(booksDir(), safeId(id) + '.json'), 'ksiazka-' + id + '.json'))
 ipcMain.handle('openData', () => shell.openPath(dir()))
 ipcMain.handle('external', (_e, u) => /^https:\/\//.test(u) && shell.openExternal(u))
 

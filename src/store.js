@@ -45,9 +45,9 @@ export const go = (name, p = {}) => { const left = S.view.name === 'notatka'; if
 export const setDb = f => { set({ db: { ...S.db, ...f(S.db) } }); dbDirty = true; later() }
 export const setSettings = p => setDb(d => ({ settings: { ...d.settings, ...p } }))
 
-export const SUBJECTS = { 'Prawo konstytucyjne': '#c8202f', 'Prawo karne': '#2b2f3a', 'Prawo cywilne': '#1b4fae', 'Prawo rzymskie': '#8a5a00', 'Prawo administracyjne': '#007f68', 'Postępowanie cywilne': '#40608f', 'Postępowanie karne': '#7a1f3d', 'Prawo pracy': '#b34d00', 'Prawo handlowe': '#5a43c9', 'Prawo UE': '#0b4ea2', 'Prawo międzynarodowe': '#0f6f8c', 'Teoria i historia prawa': '#0a7d1f' }
+export const SUBJECTS = { 'Prawo konstytucyjne': '#c8202f', 'Prawo karne': '#2b2f3a', 'Prawo cywilne': '#1b4fae', 'Prawo rodzinne': '#a2456f', 'Prawo rzymskie': '#8a5a00', 'Prawo administracyjne': '#007f68', 'Postępowanie cywilne': '#40608f', 'Postępowanie karne': '#7a1f3d', 'Prawo pracy': '#b34d00', 'Prawo handlowe': '#5a43c9', 'Prawo UE': '#0b4ea2', 'Prawo międzynarodowe': '#0f6f8c', 'Teoria i historia prawa': '#0a7d1f' }
 export const subjColor = s => SUBJECTS[s] || ['#1b4fae', '#c8202f', '#007f68', '#6a4ce2', '#b34d00'][[...(s || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % 5]
-export const guessSubject = t => { t = t.toLowerCase(); for (const [re, s] of [[/konstytuc/, 'Prawo konstytucyjne'], [/post.*karn|kpk/, 'Postępowanie karne'], [/karn/, 'Prawo karne'], [/post.*cywil|kpc/, 'Postępowanie cywilne'], [/cywil|zobowi|rzeczow|spadk/, 'Prawo cywilne'], [/rzym/, 'Prawo rzymskie'], [/admin|kpa/, 'Prawo administracyjne'], [/prac[ya]/, 'Prawo pracy'], [/handl|spółk/, 'Prawo handlowe'], [/unii|europej|\bue\b/, 'Prawo UE'], [/międzynar/, 'Prawo międzynarodowe'], [/histor|teori|logik|wstęp/, 'Teoria i historia prawa']]) if (re.test(t)) return s; return '' }
+export const guessSubject = t => { t = t.toLowerCase(); for (const [re, s] of [[/konstytuc/, 'Prawo konstytucyjne'], [/post.*karn|kpk/, 'Postępowanie karne'], [/karn/, 'Prawo karne'], [/post.*cywil|kpc/, 'Postępowanie cywilne'], [/rodzin|\bkro\b/, 'Prawo rodzinne'], [/cywil|zobowi|rzeczow|spadk/, 'Prawo cywilne'], [/rzym/, 'Prawo rzymskie'], [/admin|kpa/, 'Prawo administracyjne'], [/prac[ya]/, 'Prawo pracy'], [/handl|spółk/, 'Prawo handlowe'], [/unii|europej|\bue\b/, 'Prawo UE'], [/międzynar/, 'Prawo międzynarodowe'], [/histor|teori|logik|wstęp/, 'Teoria i historia prawa']]) if (re.test(t)) return s; return '' }
 
 const titles = id => S.notes.filter(x => x.id !== id).map(x => x.title)
 export const suggestName = n => smartName(n.src || n.title, n.doc, titles(n.id))
@@ -68,6 +68,13 @@ export function editNote(id, f) {
 export function putNotes(l) { const m = new Map(l.map(n => [n.id, n])); set({ notes: [...S.notes.map(n => m.get(n.id) || n), ...l.filter(n => !S.notes.some(x => x.id === n.id))] }); l.forEach(n => dirty.set(n.id, n)); later() }
 // Notatki usunięte na drugim urządzeniu trafiają do kosza także tutaj
 export async function dropNotes(ids) { const x = new Set(ids); ids.forEach(id => dirty.delete(id)); set({ notes: S.notes.filter(n => !x.has(n.id)), view: x.has(S.view.id) ? { name: 'notatki' } : S.view }); const desk = window.api.phone ? null : await import('./lib/desk.js'); for (const id of ids) { await window.api.trashNote(id); await desk?.deskRemove(id) } }
+// Notatka z kosza wraca taka, jaka była. Gdy w międzyczasie przyszła z drugiego urządzenia, nic się nie dubluje
+export async function restoreTrash(x) {
+  const r = await window.api.trashTake(x.id); if (!r) return toast('Nie udało się przywrócić.')
+  if (x.kind === 'ksiazka') setDb(d => ({ books: [...d.books.filter(b => b.id !== r.id), { id: r.id, title: r.title, author: '', pages: r.pages.length, real: r.real, subject: guessSubject(r.title), last: 1 }] }))
+  else if (!S.notes.some(n => n.id === r.id)) { set({ notes: [...S.notes, r] }); dirty.set(r.id, r); later() }
+  toast(`Przywrócono „${r.title}”`)
+}
 export async function removeNote(id) {
   const n = S.notes.find(x => x.id === id); dirty.delete(id)
   set({ notes: S.notes.filter(x => x.id !== id), view: S.view.id === id ? { name: 'notatki' } : S.view })
@@ -79,7 +86,7 @@ export const snapshot = (n, label) => ({ versions: [{ at: Date.now(), label, doc
 export function ensureQuestions(id) {
   const n = S.notes.find(x => x.id === id)
   if (n.questions?.length && n.qRev === n.rev) return n
-  return editNote(id, { questions: mergeQuestions(n.questions, makeQuestions(n.doc)), qRev: n.rev })
+  return editNote(id, { questions: mergeQuestions(n.questions, makeQuestions(n.doc), n.ukryte), qRev: n.rev })
 }
 export const logAnswer = (n = 1) => n && setDb(d => { const k = iso(new Date()); return { days: { ...d.days, [k]: (d.days[k] || 0) + n } } })
 // Monety osobno dla telefonu i komputera, żeby przy łączeniu żadna nie zginęła

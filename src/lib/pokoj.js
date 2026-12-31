@@ -64,7 +64,7 @@ export function memo(p) {
   const T = new Set(), B = new Set(), out = []
   for (const x of p) {
     const { q } = x, m = /^Co oznacza: (.+)\?$/.exec(q.q) || /^Wyjaśnij: (.+)$/.exec(q.q), d = /^Którego pojęcia dotyczy opis: „(.+)”$/s.exec(q.q) || /^Wpisz pojęcie: (.+)$/s.exec(q.q)
-    const [t, b] = m ? [m[1], q.answer] : d ? [q.answer, d[1]] : q.type !== 'tf' && !/^(Co (NIE )?należy|Wymień)/.test(q.q) ? [q.q, q.answer] : ['', '']
+    const [t, b] = m ? [m[1], q.answer] : d ? [q.answer, d[1]] : !/tf|obraz/.test(q.type) && !/^(Co (NIE )?należy|Wymień)/.test(q.q) ? [q.q, q.answer] : ['', '']
     const s = short(m ? mask(b, t) : b, 88), k = fold(t); if (!t || t.length > 60 || s.length < 2 || T.has(k) || B.has(s)) continue
     T.add(k); B.add(s); out.push({ ...id(x), t, b: s })
   }

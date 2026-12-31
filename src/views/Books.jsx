@@ -3,6 +3,7 @@ import * as I from 'lucide-react'
 import { useStore, setDb, go, addNote, editNote, get, toast, guessSubject, snapshot, subjColor } from '../store.js'
 import { LAWS } from '../lib/laws.js'
 import { Desk, Plate } from '../ui.jsx'
+import { Kosz } from '../ui-kosz.jsx'
 import { indexBook, pagesToDoc, ranges, readPdf, search, splitPages } from '../lib/book.js'
 import { importDocx } from '../lib/docx-import.js'
 import { fromNB } from '../lib/nb.js'
@@ -10,8 +11,8 @@ import { plain, uid, T } from '../lib/inline.js'
 import { plural } from '../lib/learn.js'
 
 const cache = new Map()
-const LAWB = [['kon', 'Konstytucja RP', 56, 'Prawo konstytucyjne'], ['kc', 'Kodeks cywilny', 243, 'Prawo cywilne'], ['kk', 'Kodeks karny', 148, 'Prawo karne']].map(([k, title, pages, subject]) => ({ id: LAWS[k].id, law: k, title, author: '', pages, builtin: true, subject, real: true }))
-async function open(id) {
+export const LAWB = [['kon', 'Konstytucja RP', 56, 'Prawo konstytucyjne'], ['kc', 'Kodeks cywilny', 243, 'Prawo cywilne'], ['kk', 'Kodeks karny', 148, 'Prawo karne'], ['kpc', 'Kodeks postępowania cywilnego', 572, 'Postępowanie cywilne'], ['kpk', 'Kodeks postępowania karnego', 368, 'Postępowanie karne'], ['kro', 'Kodeks rodzinny i opiekuńczy', 58, 'Prawo rodzinne'], ['kpa', 'Kodeks postępowania administracyjnego', 90, 'Prawo administracyjne']].map(([k, title, pages, subject]) => ({ id: LAWS[k].id, law: k, title, author: '', pages, builtin: true, subject, real: true }))
+export async function open(id) {
   if (!cache.has(id)) { const w = LAWB.find(x => x.id === id), b = w ? (await LAWS[w.law].load()).default : await window.api.loadBook(id); if (!b) throw new Error('Nie ma pliku tej książki na dysku.'); cache.set(id, { ...b, idx: indexBook(b) }) }
   return cache.get(id)
 }
@@ -28,7 +29,7 @@ async function read(f, progress) {
   const { pages, real } = splitPages(doc.content); return { title: name, pages, real }
 }
 
-const Hl = ({ s, words }) => { const r = words.length ? ranges(s, words) : []; if (!r.length) return s; const out = []; let i = 0; r.forEach(([a, b], k) => { out.push(s.slice(i, a), <mark key={k} className="hit">{s.slice(a, b)}</mark>); i = b }); return [...out, s.slice(i)] }
+export const Hl = ({ s, words }) => { const r = words.length ? ranges(s, words) : []; if (!r.length) return s; const out = []; let i = 0; r.forEach(([a, b], k) => { out.push(s.slice(i, a), <mark key={k} className="hit">{s.slice(a, b)}</mark>); i = b }); return [...out, s.slice(i)] }
 function Node({ n, words }) {
   if (n.type === 'text') { let e = <Hl s={n.text} words={words} />; for (const m of n.marks || []) { if (m.type === 'bold') e = <strong>{e}</strong>; if (m.type === 'italic') e = <em>{e}</em> } return e }
   if (n.type === 'hardBreak') return <br />
@@ -88,5 +89,5 @@ export default function Books({ view }) {
     {busy && <p className="row" role="status"><span className="spin" />{busy}</p>}
     {all && <section className="panel found"><h2>„{all.q}”</h2>{all.out.length ? all.out.map(({ b, r }) => <div key={b.id}><h3>{b.title}</h3>{r.loose && <p className="hint">Bez dokładnej frazy, ale z tymi słowami na jednej stronie.</p>}<div className="hits">{r.hits.slice(0, 6).map(h => <button key={h.n} onClick={() => go('ksiazki', { id: b.id, page: h.n, q: all.q })}><b>s. {h.n}</b><span><Hl s={h.s} words={r.words} /></span></button>)}</div>{r.hits.length > 6 && <button className="link" onClick={() => go('ksiazki', { id: b.id, q: all.q })}>Zobacz wszystkie {r.hits.length}</button>}</div>) : <p>Nie ma tej frazy w żadnej książce.</p>}</section>}
     <div className="books">{list.map(b => <article key={b.id} className="book"><Plate as="button" className="cover" color={b.law ? subjColor(b.subject) : undefined} onClick={() => go('ksiazki', { id: b.id })}><span>{b.title}</span><small>{b.pages} {plural(b.pages, 'strona', 'strony', 'stron')}</small></Plate>{b.builtin ? <p className="hint">Tekst ujednolicony Kancelarii Sejmu z {LAWS[b.law].as} Przed egzaminem sprawdź aktualność w ISAP.</p> : <div className="row"><input value={b.title} aria-label="Tytuł książki" onChange={e => edit(b, { title: e.target.value })} /><button className="ghost" title="Usuń książkę" onClick={async () => { await window.api.trashBook(b.id); cache.delete(b.id); setDb(d => ({ books: d.books.filter(x => x.id !== b.id) })); toast(`Usunięto „${b.title}”`) }}><I.Trash2 size={17} /></button></div>}</article>)}</div>
-    <p className="hint">Dodaj swój podręcznik jako PDF albo Word. Z Dokumentów Google: Plik, Pobierz, Microsoft Word. Książki zostają na tym komputerze.</p></div>
+    <p className="hint">Dodaj swój podręcznik jako PDF albo Word. Z Dokumentów Google: Plik, Pobierz, Microsoft Word. Książki zostają na tym komputerze.</p><Kosz /></div>
 }

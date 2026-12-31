@@ -1,5 +1,6 @@
 // Łączenie na bieżąco: każda strona porównuje się z tym, co obie miały ostatnio (base), więc widać też usunięcia
 import { best, deep, maxes, mergeNote, questions } from './merge.js'
+import { joinHidden } from './pytania.js'
 export function hash(s) { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677) } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (b >>> 0).toString(36) + (a >>> 0).toString(36) }
 // kolejność pól i notatek bywa inna na każdym urządzeniu, więc nie może się liczyć jako zmiana
 const flat = (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(x => [x, v[x]])) : v)
@@ -25,7 +26,7 @@ const versions = (a = [], b = []) => [...a, ...b.filter(v => !a.some(x => x.at =
 // who: 0 takie same, 1 zmieniłem ja, 2 zmieniło drugie, 3 zmieniły obie strony
 function note(l, r, who) {
   if (who === 3) return mergeNote(l, r)
-  const [win, lose] = who === 2 ? [r, l] : [l, r], n = { ...win, questions: win.questions?.length ? questions(win.questions, lose.questions || []) : lose.questions || [], versions: versions(l.versions, r.versions) }
+  const [win, lose] = who === 2 ? [r, l] : [l, r], uk = joinHidden(l.ukryte, r.ukryte), n = { ...win, ...(Object.keys(uk).length ? { ukryte: uk } : {}), questions: questions(win.questions?.length ? win.questions : lose.questions || [], lose.questions || [], uk), versions: versions(l.versions, r.versions) }
   if (who === 2) n.rev = Math.max(l.rev || 1, r.rev || 1) + 1
   return n
 }

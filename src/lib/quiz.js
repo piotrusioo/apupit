@@ -1,5 +1,7 @@
 // Pytania z notatki bez internetu. Każde pytanie bierze treść wprost z notatki.
 import { txt, plain, short, sentences } from './inline.js'
+import { keep } from './pytania.js'
+import { obrazy } from './zaslony.js'
 import { toBlocks, defOf, itemLabel, cleanHead, ART } from './structure.js'
 
 const hash = s => { let h = 5381; for (const c of s) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return h.toString(36) }
@@ -85,7 +87,9 @@ export const mask = (body, term) => {
   return s
 }
 
-export function makeQuestions(doc, max = 120) {
+// Zasłonięte fragmenty obrazków dochodzą zawsze, poza limitem
+export function makeQuestions(doc, max = 120) { return [...textQuestions(doc, max), ...obrazy(doc)] }
+function textQuestions(doc, max) {
   const F = facts(doc), qs = []
   const add = q => { const id = hash(q.type + '|' + q.q); if (!qs.some(x => x.id === id)) qs.push({ id, src: 'auto', ...q }) }
   const pick = (arr, ok, n) => shuffle(arr.filter(ok)).slice(0, n)
@@ -127,9 +131,9 @@ export function makeQuestions(doc, max = 120) {
   return res
 }
 // Nowe pytania zachowują postęp nauki pytań, które się powtórzyły
-export function mergeQuestions(old = [], fresh) {
+export function mergeQuestions(old = [], fresh, ukryte = {}) {
   const m = new Map(old.map(q => [q.id, q]))
-  return [...fresh.map(q => { const p = m.get(q.id); return p ? { ...q, box: p.box, last: p.last, seen: p.seen, ok: p.ok } : q }), ...old.filter(q => q.src !== 'auto' && !fresh.some(f => f.id === q.id))]
+  return [...fresh.map(q => { const p = m.get(q.id); return p ? keep(q, p) : q }), ...old.filter(q => (q.src !== 'auto' || q.own) && !fresh.some(f => f.id === q.id))].filter(q => !ukryte[q.id]?.off)
 }
 export function fromAI(list) {
   return (Array.isArray(list) ? list : []).filter(q => q && q.q && q.answer).map(q => ({

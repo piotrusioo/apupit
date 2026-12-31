@@ -1,7 +1,7 @@
 {
   "name": "apupit",
   "productName": "apupit",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Notatki, quizy i kalendarz dla studentów prawa",
   "author": "piotrusioo",
   "private": true,
@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
+    "@capacitor/local-notifications": "^9.0.1",
     "electron-updater": "^6.8.11"
   },
   "devDependencies": {

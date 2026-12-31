@@ -4,12 +4,16 @@ export const LAWS = {
   kon: { id: 'konstytucjarp', short: 'Konstytucja RP', load: () => import('../data/konstytucja.json'), as: '7.01.2015 r.' },
   kc: { id: 'kodekscywilny', short: 'Kodeks cywilny', load: () => import('../data/kc.json'), as: '3.11.2026 r.' },
   kk: { id: 'kodekskarny', short: 'Kodeks karny', load: () => import('../data/kk.json'), as: '23.11.2026 r.' },
+  kpc: { id: 'kodekspostcywilnego', short: 'Kodeks postępowania cywilnego', load: () => import('../data/kpc.json'), as: '9.12.2026 r.' },
+  kpk: { id: 'kodekspostkarnego', short: 'Kodeks postępowania karnego', load: () => import('../data/kpk.json'), as: '31.12.2026 r.' },
+  kro: { id: 'kodeksrodzinny', short: 'Kodeks rodzinny i opiekuńczy', load: () => import('../data/kro.json'), as: '10.07.2026 r.' },
+  kpa: { id: 'kodekspostadministracyjnego', short: 'Kodeks postępowania administracyjnego', load: () => import('../data/kpa.json'), as: '12.12.2025 r.' },
 }
 const UP = '⁰¹²³⁴⁵⁶⁷⁸⁹', NUM = '\\d+[a-z]{0,2}(?:[⁰¹²³⁴⁵⁶⁷⁸⁹]+[a-z]?|\\[\\d+\\]|\\^\\d+)?'
 export const normArt = s => s.replace(/(?:\[|\^)(\d+)\]?/, (_m, d) => [...d].map(x => UP[x]).join(''))
 const SUB = '(?:[\\s,]*(?:ust\\.?|u\\.|§|pkt\\.?|lit\\.?|zd\\.?|i|oraz|[-–])\\s*(?:\\d+[a-z]?|[a-z]\\b)\\)?\\.?|\\s*,\\s*\\d+[a-z]?(?=\\s*(?:,|i\\s|[Kk]))){0,8}'
 // skrót kodeksu stoi zaraz po numerze; „k.p.c.” czy „k.k.w.” to inne ustawy
-const NAME = [['kon', /^\s*(?:Konstytucj[aię](?:\s+RP)?|Konst\.)/i], ['', /^\s*(?:k\.?\s?p\.?\s?[ackw]|k\.?\s?r\.?\s?o|k\.?\s?s\.?\s?h|k\.?\s?k\.?\s?[ws]|k\.?\s?w|k\.?\s?p|k\.?\s?z|ustaw|rozporz|dyrekt|TFUE|TUE|Trakt|EKPC|Kodeksu (?!cywiln|karnego(?! skarb| wykon))|prawa? )/i], ['kc', /^\s*(?:k\.?\s?c\b|Kodeksu cywiln)/i], ['kk', /^\s*(?:k\.?\s?k\b|Kodeksu karnego)/i]]
+const NAME = [['kon', /^\s*(?:Konstytucj[aię](?:\s+RP)?|Konst\.)/i], ['kpc', /^\s*(?:k\.?\s?p\.?\s?c\b|Kodeksu postępowania cywiln)/i], ['kpk', /^\s*(?:k\.?\s?p\.?\s?k\b|Kodeksu postępowania karn)/i], ['kpa', /^\s*(?:k\.?\s?p\.?\s?a\b|Kodeksu postępowania admin)/i], ['kro', /^\s*(?:k\.?\s?r\.?\s?(?:i\s?)?o\b|Kodeksu rodzinn)/i], ['', /^\s*(?:k\.?\s?p\.?\s?w|k\.?\s?s\.?\s?h|k\.?\s?k\.?\s?[ws]|k\.?\s?w|k\.?\s?p|k\.?\s?z|ustaw|rozporz|dyrekt|TFUE|TUE|Trakt|EKPC|Kodeksu (?!cywiln|karnego(?! skarb| wykon))|prawa? )/i], ['kc', /^\s*(?:k\.?\s?c\b|Kodeksu cywiln)/i], ['kk', /^\s*(?:k\.?\s?k\b|Kodeksu karnego)/i]]
 export function findRefs(s, def = '') {
   const out = [], re = new RegExp(`(?<![\\p{L}\\d])art\\.?\\s*(${NUM})(${SUB})`, 'giu')
   for (const m of s.matchAll(re)) {
@@ -20,7 +24,7 @@ export function findRefs(s, def = '') {
   }
   return out
 }
-export const lawOfSubject = s => (/konstytuc/i.test(s) ? 'kon' : /post[eę]p/i.test(s) ? '' : /cywil|zobowi|rzeczow|spadk/i.test(s) ? 'kc' : /karn/i.test(s) ? 'kk' : '')
+export const lawOfSubject = s => (/konstytuc/i.test(s) ? 'kon' : /post[eę]p/i.test(s) ? (/cywil/i.test(s) ? 'kpc' : /karn/i.test(s) ? 'kpk' : /admin/i.test(s) ? 'kpa' : '') : /rodzin/i.test(s) ? 'kro' : /cywil|zobowi|rzeczow|spadk/i.test(s) ? 'kc' : /karn/i.test(s) ? 'kk' : '')
 const HEAD = /^(KSIĘGA|TYTUŁ|DZIAŁ|Rozdział|Oddział|CZĘŚĆ)\b/
 export function indexLaw(b) {
   const map = new Map(); let cur = null, sec = ''
@@ -36,4 +40,6 @@ export function indexLaw(b) {
   return map
 }
 const cache = {}
-export async function article(law, art) { cache[law] ||= LAWS[law].load().then(x => indexLaw(x.default)); return (await cache[law]).get(art) }
+const whole = law => (cache[law] ||= LAWS[law].load().then(x => indexLaw(x.default)))
+export const article = async (law, art) => (await whole(law)).get(art)
+export const lawPages = async law => [...(await whole(law)).values()].map(a => ({ n: a.art, nodes: [{ type: 'text', text: a.text.join(' ') }] }))

@@ -13,6 +13,8 @@ import { Chart, Diagram } from '../lib/figures.jsx'
 import { findRefs } from '../lib/laws.js'
 import { showLaw } from '../ui-law.jsx'
 
+// Obrazek pamięta zasłonięte fragmenty, z których powstają pytania
+const Obrazek = Image.extend({ addAttributes() { return { ...this.parent?.(), zaslony: { default: null, parseHTML: e => { try { return JSON.parse(e.dataset.zaslony || 'null') } catch { return null } }, renderHTML: a => (a.zaslony?.length ? { 'data-zaslony': JSON.stringify(a.zaslony) } : {}) } } } })
 export const ZAK = { def: 'Pojęcie', art: 'Przepis', licz: 'Liczba lub data', wyj: 'Wyjątek' }
 export const Zak = Mark.create({
   name: 'zak', inclusive: false,
@@ -93,7 +95,7 @@ export const Mapa = Node.create({
 
 export const extensions = [
   StarterKit.configure({ heading: { levels: [1, 2, 3] }, link: { openOnClick: false } }), TextStyleKit, Zak, Ramka, Wykres, Mapa,
-  TextAlign.configure({ types: ['heading', 'paragraph'] }), Image.configure({ allowBase64: true, resize: { enabled: true, alwaysPreserveAspectRatio: true, minWidth: 60, minHeight: 40 } }),
+  TextAlign.configure({ types: ['heading', 'paragraph'] }), Obrazek.configure({ allowBase64: true, resize: { enabled: true, alwaysPreserveAspectRatio: true, minWidth: 60, minHeight: 40 } }),
   TaskList, TaskItem.configure({ nested: true }), TableKit.configure({ table: { resizable: true } }),
   Placeholder.configure({ placeholder: 'Pisz notatkę albo wklej ją z Worda. Potem kliknij „Popraw notatkę”.' }),
 ]

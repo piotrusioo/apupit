@@ -1,7 +1,7 @@
 // Paczka dla znajomych: notatka z pytaniami, bez postępu i wcześniejszych wersji
 import { fromAI } from './quiz.js'
 import { plain } from './inline.js'
-export const pack = n => JSON.stringify({ apupit: 'paczka', v: 1, title: n.title, subject: n.subject, doc: n.doc, questions: (n.questions || []).map(({ id, src, type, q, answer, wrong, explain, sec }) => ({ id, src, type, q, answer, wrong, explain, sec })) })
+export const pack = n => JSON.stringify({ apupit: 'paczka', v: 1, title: n.title, subject: n.subject, doc: n.doc, questions: (n.questions || []).filter(q => q.type !== 'obraz').map(({ id, src, type, q, answer, wrong, explain, sec }) => ({ id, src, type, q, answer, wrong, explain, sec })) })
 // z cudzego pliku bierzemy tylko znane pola; obrazki wyłącznie zapisane w środku
 const tidy = n => { if (!n || typeof n.type !== 'string') return null; if (n.type === 'image' && !/^data:image\//.test(n.attrs?.src || '')) return null; const marks = (n.marks || []).filter(m => m.type !== 'link' || /^https?:/i.test(m.attrs?.href || '')); return { type: n.type, ...(n.attrs ? { attrs: n.attrs } : {}), ...(typeof n.text === 'string' ? { text: n.text } : {}), ...(marks.length ? { marks } : {}), ...(Array.isArray(n.content) ? { content: n.content.map(tidy).filter(Boolean) } : {}) } }
 export function unpack(text) {

@@ -1,9 +1,10 @@
 // Co przypomnieć dzisiaj? Czysta funkcja: dane z dysku i godzina na wejściu, treść na wyjściu
+// terminy jak w src/lib/powtorki.js
 const DAY = 864e5, HOLD = [0.4, 1, 3, 7, 16, 35]
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const day = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d) }
 const BIG = { egzamin: 'Egzamin', zerowka: 'Zerówka', kolokwium: 'Kolokwium', wejsciowka: 'Wejściówka' }
-const due = (notes, now) => notes.reduce((s, n) => s + (n.questions || []).filter(q => q.seen && (now - q.last) / DAY >= HOLD[q.box || 0]).length, 0)
+const due = (notes, now) => notes.reduce((s, n) => s + (n.questions || []).filter(q => q.seen && (now - q.last) / DAY >= (q.s || HOLD[q.box || 0])).length, 0)
 const word = n => (n === 1 ? 'pytanie czeka' : n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14) ? 'pytania czekają' : 'pytań czeka')
 function reminder(db, notes, last, now = new Date()) {
   const s = { remind: true, remindAt: '18:00', goal: 20, ...db?.settings }, today = iso(now)

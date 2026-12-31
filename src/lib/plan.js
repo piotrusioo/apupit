@@ -1,6 +1,6 @@
 // Plan do egzaminu: liczony co dzień od nowa z tego, co już umiesz
 import { plain } from './inline.js'
-import { HOLD, daysTo, iso, isDue, noteLevel, parse, qLevel } from './learn.js'
+import { answer, daysTo, hold, iso, isDue, noteLevel, parse, qLevel, sleeps } from './learn.js'
 const DAY = 864e5
 // działy idą w kolejności z notatki, żeby jeden dzień to był jeden temat, a nie sieczka
 const key = s => (s || '').toLowerCase().replace(/[^\p{L}\d]/gu, '')
@@ -16,12 +16,12 @@ export function examPlan(ev, notes, goal = 20, now = new Date()) {
   // ostatnia piąta część czasu zostaje na same powtórki
   const learn = D <= 1 ? 1 : Math.max(1, D - Math.max(1, Math.round(D * 0.2))), per = Math.ceil((fresh.length + newToday) / learn), n = Math.max(1, D)
   const rev = Array(n).fill(0)
-  const book = (t, box) => { for (let b = box; t < n; ) { rev[t]++; b = Math.min(5, b + 1); t += Math.max(1, Math.round(HOLD[b])) } }
-  for (const { q } of qs) if (q.seen) book(Math.max(0, Math.ceil(HOLD[q.box || 0] - (now - q.last) / DAY)), q.box || 0)
+  const book = (t, q) => { while (t < n) { rev[t]++; q = answer(q, true, +now + t * DAY); t += Math.max(1, Math.round(hold(q))) } }
+  for (const { q } of qs) if (q.seen) book(Math.max(0, Math.ceil(hold(q) - (now - q.last) / DAY)), q)
   const days = []; let i = 0
   for (let d = 0; d < n; d++) {
     const k = Math.min(fresh.length - i, d ? per : Math.max(0, per - newToday)), part = d < learn ? fresh.slice(i, i + k) : []; i += part.length
-    part.forEach(() => book(d + 1, 1))
+    part.forEach(({ q }) => { const x = answer(q, true, +now + d * DAY); book(d + Math.max(1, Math.round(hold(x))), x) })
     const x = new Date(now); x.setDate(x.getDate() + d)
     days.push({ date: iso(x), fresh: part.length, secs: [...new Set(part.map(p => p.q.sec).filter(Boolean))], list: part, extra: D >= 3 && d === D - 2 ? 'Egzamin próbny' : D >= 2 && d === D - 1 ? 'Ściąga i słabe punkty' : '' })
   }
@@ -44,16 +44,17 @@ export const BADGES = [
   ['blacha', 'Na blachę', 'Doprowadź notatkę do 90%', x => x.top >= 90], ['zdane', 'Zaliczone', 'Zdaj egzamin próbny', x => x.exam >= 50], ['piatka', 'Piątka w indeksie', 'Zdobądź 5 na egzaminie próbnym', x => x.exam >= 90],
   ['kazus', 'Mecenas', 'Rozwiąż 5 kazusów', x => x.cases >= 5], ['skup', 'Zen', '10 godzin w trybie skupienia', x => x.focus >= 600],
 ]
-// Życie zwierzaka: 5 serc po 20. Dzień bez nauki zabiera serce, 10 odpowiedzi (albo 50 minut skupienia) oddaje jedno.
+// Życie zwierzaka: 5 serc po 20. Dzień bez nauki zabiera serce, chyba że zwierzak go przespał, a 10 odpowiedzi (albo 50 minut skupienia) oddaje jedno.
 // Przy zerze zwierzak mdleje i wstaje po 10 odpowiedziach w jeden dzień. Dzisiejszy dzień jeszcze nic nie zabiera
 export function petLife(pet, days = {}, focus = {}, now = new Date()) {
   const units = k => (days[k] || 0) + Math.floor(Object.values(focus[k] || {}).reduce((a, b) => a + b, 0) / 5), today = iso(now)
-  let life = 100, down = false
-  for (const d = parse(pet?.since || today); iso(d) <= today; d.setDate(d.getDate() + 1)) {
+  const since = pet?.since || today, spi = sleeps(k => units(k) > 0, since, today); let life = 100, down = false
+  for (const d = parse(since); iso(d) <= today; d.setDate(d.getDate() + 1)) {
     const k = iso(d), u = units(k)
-    if (down) { if (u >= 10) { down = false; life = 40 } } else if (u) life = Math.min(100, life + Math.min(40, u * 2)); else if (k < today) { life -= 20; if (life <= 0) { life = 0; down = true } }
+    if (down) { if (u >= 10) { down = false; life = 40 } } else if (u) life = Math.min(100, life + Math.min(40, u * 2)); else if (k < today && !spi.has(k)) { life -= 20; if (life <= 0) { life = 0; down = true } }
   }
-  return { life, down, hearts: Math.ceil(life / 20), need: Math.max(0, 10 - units(today)) }
+  const y = new Date(now); y.setDate(y.getDate() - 1)
+  return { life, down, sen: !down && !units(today) && spi.has(iso(y)), hearts: Math.ceil(life / 20), need: Math.max(0, 10 - units(today)) }
 }
 export const petMood = (p, now) => (p.down ? -1 : p.life <= 40 ? 0 : Math.max(1, mood(now)))
 // Ubrania zwierzaka: raz zdobyte zostają, bo liczą się rekordy, a nie bieżąca seria
