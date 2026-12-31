@@ -15,6 +15,7 @@ Windows może ostrzec przed uruchomieniem, bo instalator nie ma płatnego podpis
 ## Co potrafi
 
 - **Notatki.** Edytor jak Word, wczytuje i zapisuje `.docx`, zapisuje też PDF. „Popraw notatkę” układa tekst i zaznacza pojęcia, przepisy, liczby i wyjątki. Niczego nie dopisuje od siebie.
+- **Esej.** Piszesz po swojemu, a obok powstaje wersja w stylu eseju prawniczego. Każdą zmianę możesz cofnąć, a wskazówki mówią, czego brakuje: tezy, kontrargumentu, zakończenia. Działa bez internetu, mocniejsze przepisanie zrobisz z pomocą AI.
 - **Klikalne przepisy.** Kliknij „art. 415 k.c.”, a zobaczysz jego treść. W środku są Konstytucja, k.c., k.k., k.p.c., k.p.k., k.r.o. i k.p.a.
 - **Prezentacje.** Wczytujesz `.pptx` z wykładu, a dostajesz ułożoną notatkę i quiz. Działa bez internetu. Ze slajdów, które są samym obrazkiem, pytań nie będzie.
 - **iPhone.** Wersja przez Safari z ikoną na ekranie. Dane z komputera przenosisz plikiem, widgetów nie ma.

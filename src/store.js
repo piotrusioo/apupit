@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { uid } from './lib/inline.js'
 import { makeQuestions, mergeQuestions } from './lib/quiz.js'
 import { iso } from './lib/learn.js'
-import { NEW, isGeneric, smartName } from './lib/names.js'
+import { NEW, isGeneric, smartName, unique } from './lib/names.js'
 
 const EMPTY = { books: [], events: [], tasks: [], quizzes: [], days: {}, focus: {}, exams: [], kazusy: [], cases: {}, badges: {}, pet: null, pary: [], rekord: null, monety: {}, zakupy: [], pokoj: {}, gra: {}, rekordGry: 0, rekordy: {}, settings: { theme: 'jasny', model: 'claude-opus-5-6', autoUpdate: true, desk: true, goal: 20, remind: true, remindAt: '18:00', background: false } }
 let S = { ready: false, notes: [], db: EMPTY, version: '', view: { name: 'start' }, toast: null, update: null }
@@ -57,6 +57,7 @@ export function addNote(p = {}) {
   if (n.nameBy === 'auto') { n.src ||= n.title; n.title = smartName(n.src, n.doc, titles(n.id)) }
   set({ notes: [...S.notes, n] }); dirty.set(n.id, n); later(); return n
 }
+export const newEssay = () => addNote({ title: unique('Esej', titles()), nameBy: 'ja' })
 export function editNote(id, f) {
   const old = S.notes.find(n => n.id === id); if (!old) return
   const p = typeof f === 'function' ? f(old) : f
