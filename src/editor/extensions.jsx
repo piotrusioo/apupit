@@ -11,6 +11,7 @@ import { ReactNodeViewRenderer, NodeViewWrapper, NodeViewContent } from '@tiptap
 import { Pencil, Trash2, Plus, Check, BookMarked, Scale, TriangleAlert, Gavel, Pill } from 'lucide-react'
 import { Chart, Diagram } from '../lib/figures.jsx'
 import { findRefs } from '../lib/laws.js'
+import { Przejdz } from '../ui-drzewko.jsx'
 import { showLaw } from '../ui-law.jsx'
 
 // Obrazek pamięta zasłonięte fragmenty, z których powstają pytania
@@ -73,15 +74,16 @@ export const Wykres = Node.create({
   parseHTML: () => [{ tag: 'div[data-wykres]' }], renderHTML: ({ HTMLAttributes }) => ['div', mergeAttributes(HTMLAttributes, { 'data-wykres': '' })],
   addNodeView: () => ReactNodeViewRenderer(WykresView, FIG_STOP),
 })
-const HINT = { mapa: 'Pierwsza linia to temat. Gałęzie wetnij dwiema spacjami, szczegóły czterema.', schemat: 'Każdy krok w osobnej linii.', os: 'W każdej linii: data | wydarzenie' }
+const HINT = { mapa: 'Pierwsza linia to temat. Gałęzie wetnij dwiema spacjami, szczegóły czterema.', schemat: 'Każdy krok w osobnej linii.', os: 'W każdej linii: data | wydarzenie', drzewko: 'Pierwsza linia to pytanie. Niżej, z wcięciem dwóch spacji, odpowiedzi: „tak: …” i „nie: …”. Po dwukropku wpisz następne pytanie albo rozwiązanie.' }
 function MapaView({ node, updateAttributes: up, editor, deleteNode, selected }) {
   const can = useCan(editor), a = node.attrs, [edit, setEdit] = useState(!a.text)
   const tab = e => { if (e.key === 'Tab') { e.preventDefault(); const t = e.target, s = t.selectionStart, v = a.text.slice(0, s) + '  ' + a.text.slice(t.selectionEnd); up({ text: v }); requestAnimationFrame(() => t.setSelectionRange(s + 2, s + 2)) } }
   return <NodeViewWrapper className={`figura ${selected ? 'sel' : ''}`} data-drag-handle>
     {can && <Tools edit={edit} setEdit={setEdit} del={deleteNode} />}
     <Diagram {...a} />
+    {a.kind === 'drzewko' && !edit && <Przejdz text={a.text} />}
     {edit && can && <div className="fig-edit" contentEditable={false}>
-      <div className="row"><input value={a.title} placeholder="Tytuł (opcjonalnie)" aria-label="Tytuł" onChange={e => up({ title: e.target.value })} /><select aria-label="Rodzaj grafiki" value={a.kind} onChange={e => up({ kind: e.target.value })}><option value="mapa">Mapa myśli</option><option value="schemat">Schemat krok po kroku</option><option value="os">Oś czasu</option></select></div>
+      <div className="row"><input value={a.title} placeholder="Tytuł (opcjonalnie)" aria-label="Tytuł" onChange={e => up({ title: e.target.value })} /><select aria-label="Rodzaj grafiki" value={a.kind} onChange={e => up({ kind: e.target.value })}><option value="mapa">Mapa myśli</option><option value="schemat">Schemat krok po kroku</option><option value="os">Oś czasu</option><option value="drzewko">Drzewko decyzji</option></select></div>
       <textarea rows={Math.min(14, a.text.split('\n').length + 2)} value={a.text} aria-label="Treść grafiki" onChange={e => up({ text: e.target.value })} onKeyDown={tab} /><p className="hint">{HINT[a.kind]}</p>
     </div>}
   </NodeViewWrapper>

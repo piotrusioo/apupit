@@ -1,7 +1,7 @@
 // Prosty zapis tekstowy notatki (Markdown + ramki, mapy, wykresy). Tym formatem rozmawiamy z AI i zapisujemy pliki .md
 import { T, zak, txt } from './inline.js'
 const KINDS = ['def', 'art', 'wyj', 'kazus', 'pig']
-const CH = ['slupki', 'kolo', 'linia'], MAPS = ['mapa', 'os', 'schemat']
+const CH = ['slupki', 'kolo', 'linia'], MAPS = ['mapa', 'os', 'schemat', 'drzewko']
 
 export function inlineIn(s) {
   const out = []

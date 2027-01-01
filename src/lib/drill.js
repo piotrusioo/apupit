@@ -49,7 +49,7 @@ export function sequences(doc) {
       else if (b.t === 'list' && b.kind !== 'taskList') {
         const it = b.items.map(x => txt(x.inl)), s = seq(head, it); if (s || b.kind === 'orderedList') put(head, it, s)
         b.items.forEach(x => walk(x.kids, cleanHead(txt(x.inl)).slice(0, 80)))
-      } else if (b.t === 'raw' && b.node.type === 'mapa' && b.node.attrs.kind !== 'mapa') {
+      } else if (b.t === 'raw' && b.node.type === 'mapa' && /os|schemat/.test(b.node.attrs.kind)) {
         const { kind, title, text, auto } = b.node.attrs, l = text.split('\n').filter(x => x.trim()), it = l.map(x => (kind === 'os' ? x.split('|').slice(1).join('|') || x : x))
         put(title || head, it, kind === 'os' || !auto || seq(title || head, it))
       } else if (b.t === 'raw' && b.node.type === 'ramka' && b.node.attrs.kind !== 'pig') walk(toBlocks({ content: b.node.content }), b.node.attrs.title || head)

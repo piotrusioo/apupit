@@ -26,6 +26,14 @@ Temat
 :::
 :::schemat Tytuł
 :::os Tytuł
+Drzewko decyzji do kazusów (wcięcia po dwie spacje, odpowiedzi „tak:” i „nie:”):
+:::drzewko Tytuł
+Czy powstała szkoda?
+  nie: Nie ma odpowiedzialności
+  tak: Czy jest wina?
+    nie: Nie ma odpowiedzialności na zasadzie winy
+    tak: Trzeba naprawić szkodę
+:::
 Wykres (slupki, kolo albo linia; "etykieta; liczba"):
 :::wykres slupki Tytuł
 Sejm; 21
@@ -40,7 +48,7 @@ Zasady:
 - Popraw literówki i interpunkcję. Treść przepisów cytuj dokładnie tak, jak w notatce.
 - Zacznij od # tytułu i ramki :::pig z 4–8 najważniejszymi rzeczami.
 - Przepisy dawaj w ramki :::art, kluczowe definicje w :::def, pułapki egzaminacyjne i wyjątki w :::wyj.
-- Porównania i serie pojęć dawaj w tabele. Wyliczenia (3–9 elementów) pokaż jako :::mapa, procedury jako :::schemat, daty jako :::os, porównywalne liczby jako :::wykres.
+- Porównania i serie pojęć dawaj w tabele. Wyliczenia (3–9 elementów) pokaż jako :::mapa, procedury jako :::schemat, daty jako :::os, przesłanki sprawdzane po kolei jako :::drzewko, porównywalne liczby jako :::wykres.
 - Zakreślaczy używaj oszczędnie: najwyżej kilka na akapit.
 - Na końcu dodaj ## Sprawdź się z listą zadań "- [ ] ".
 - Zostaw znaczniki [[obraz:N]] w odpowiednich miejscach.

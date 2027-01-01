@@ -11,16 +11,18 @@ import { Dialog } from '../ui.jsx'
 import { Zywy, react } from '../cat.jsx'
 import { usePet } from '../ui-pet.jsx'
 import { AiBox } from './Improve.jsx'
+import Os from './Os.jsx'
+import Drzewka from './Drzewka.jsx'
 
-const T = { liczby: 'Liczby i terminy', kolejnosc: 'Ułóż kolejność', pary: 'Nie myl z…', ustny: 'Egzamin ustny' }
+const T = { os: 'Oś czasu', drzewka: 'Drzewka decyzji', liczby: 'Liczby i terminy', kolejnosc: 'Ułóż kolejność', pary: 'Nie myl z…', ustny: 'Egzamin ustny' }
 const back = () => go('quiz')
-const Head = ({ k, children }) => <header className="head"><button className="ghost" title="Wróć do quizów" onClick={back}><I.ArrowLeft size={20} /></button><h1>{T[k]}</h1>{children}</header>
+export const Head = ({ k, children }) => <header className="head"><button className="ghost" title="Wróć do quizów" onClick={back}><I.ArrowLeft size={20} /></button><h1>{T[k]}</h1>{children}</header>
 const None = ({ k, children }) => <div className="page drill"><Head k={k} /><div className="empty"><p>{children}</p><button className="btn primary" onClick={back}>Wróć do quizów</button></div></div>
 const mmss = s => `${Math.floor(Math.abs(s) / 60)}:${String(Math.abs(s) % 60).padStart(2, '0')}`
 
 export default function Drill({ view }) {
   const { notes } = useStore(), [ids] = useState(view.ids || notes.map(n => n.id)), use = useMemo(() => get().notes.filter(n => ids.includes(n.id)), [])
-  const V = { liczby: Nums, kolejnosc: Order, pary: Pairs, ustny: Oral }[view.kind]; return V ? <V notes={use} /> : null
+  const V = { liczby: Nums, kolejnosc: Order, pary: Pairs, ustny: Oral, os: Os, drzewka: Drzewka }[view.kind]; return V ? <V notes={use} /> : null
 }
 
 // Pytanie z przyciskami: dobra odpowiedź sama idzie dalej, zła zatrzymuje się na wyjaśnieniu

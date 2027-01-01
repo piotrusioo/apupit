@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
+import { plan } from '../lib/sesja.js'
+import { bliskie } from './Ucz.jsx'
 import { naDzis } from '../data/ciekawostki.js'
 import { LAWS } from '../lib/laws.js'
 import { showLaw } from '../ui-law.jsx'
@@ -33,13 +35,14 @@ export default function Home() {
   const due = notes.map(n => [n, dueCount(n)]).filter(x => x[1]).sort((a, b) => b[1] - a[1])
   const total = due.reduce((s, x) => s + x[1], 0), today = db.days[iso(new Date())] || 0
   const pl = big?.noteIds?.length && planFor(big, notes, db.settings.goal), part = pl && pl.state !== 'pusto' ? pl.today.length : 0, pet = usePet()
+  const ses = useMemo(() => plan(notes, { pierwsze: bliskie(db) }), [notes, db.events])
   const last = [...notes].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5)
   if (!notes.length && !db.events.length) return <div className="page first"><Desk w={380} /><h1>Zacznij od jednej notatki</h1><p>Wczytaj swoją z Worda, prezentację z wykładu albo napisz nową. Program ułoży ją tak, żeby dało się jej uczyć wzrokiem, a potem zrobi z niej quiz.</p><div className="row"><button className="btn primary" onClick={pickFiles}><I.FileUp size={18} /> Wczytaj plik</button><button className="btn" onClick={() => go('notatka', { id: addNote().id })}><I.Plus size={18} /> Nowa notatka</button><button className="btn" onClick={() => go('popraw', { id: addNote({ title: 'Przykład: zasady ustroju', subject: 'Prawo konstytucyjne', doc: sample() }).id })}><I.Eye size={18} /> Pokaż na przykładzie</button></div></div>
   return <div className="page home">
     <div className="home-top">
       {big ? <Plate as="button" className="count" onClick={() => go('plan', { id: big.id })}><strong>{d}</strong><span><b>{d === 0 ? 'To dzisiaj' : plural(d, 'dzień', 'dni', 'dni')}</b><span>{TYPES[big.type][0]}: {big.title}</span><small>{nice(big.date, { weekday: 'long', day: 'numeric', month: 'long' })}{big.time && `, ${big.time}`}</small></span></Plate>
         : <Plate as="button" className="count" onClick={() => go('plan')}><strong>§</strong><span><b>Kiedy pierwszy egzamin?</b><span>Podaj datę, a dostaniesz plan i odliczanie.</span></span></Plate>}
-      <section className="panel today"><h2>Dzisiaj</h2>{total ? <><p><b className="n">{total}</b> {plural(total, 'pytanie czeka', 'pytania czekają', 'pytań czeka')} na powtórkę</p><button className="btn primary" onClick={() => go('quiz', { due: true })}><I.Play size={17} /> Powtórz teraz</button></> : <p>{today ? 'Powtórki zrobione.' : 'Nic nie czeka na powtórkę.'} <button className="inline" onClick={() => go('quiz')}>Wybierz quiz</button></p>}{part > 0 && <button className="btn" onClick={() => go('quiz', { plan: big.id })}><I.Route size={17} /> Porcja z planu ({part})</button>}<div className="kot"><button className="catb" title={`${pet.sen ? `${pet.name} przesypia dzień bez nauki, więc seria trwa.` : moodText(pet.m, pet.name)} Wejdź do pokoju`} onClick={() => { if (!pet.down) meow(); go('pokoj') }}><Zywy m={pet.m} w={92} sleep={pet.sen} /><b>{pet.name}</b><Hearts /></button><Streak /></div><DrogaPasek name={pet.name} /></section>
+      <section className="panel today"><h2>Dzisiaj</h2>{notes.length > 0 && <div className="uczm"><button className="btn primary wide" onClick={() => go('ucz')}><I.GraduationCap size={20} /> Ucz mnie</button><small>{ses.temat ? `Ok. ${ses.min} min: ${ses.powtorki.length ? 'powtórki, potem ' : ''}„${ses.temat.sec || ses.temat.tytul}”.` : ses.powtorki.length ? `Ok. ${ses.min} min powtórek.` : 'Gotowa sesja, niczego nie wybierasz.'} <button className="inline" onClick={() => go('ucz', { min: 10 })}>Mam tylko 10 minut</button></small></div>}{total ? <p><b className="n">{total}</b> {plural(total, 'pytanie czeka', 'pytania czekają', 'pytań czeka')} na powtórkę. <button className="inline" onClick={() => go('quiz', { due: true })}>Same powtórki</button></p> : <p>{today ? 'Powtórki zrobione.' : 'Nic nie czeka na powtórkę.'} <button className="inline" onClick={() => go('quiz')}>Wybierz quiz</button></p>}{part > 0 && <button className="btn" onClick={() => go('quiz', { plan: big.id })}><I.Route size={17} /> Porcja z planu ({part})</button>}<div className="kot"><button className="catb" title={`${pet.sen ? `${pet.name} przesypia dzień bez nauki, więc seria trwa.` : moodText(pet.m, pet.name)} Wejdź do pokoju`} onClick={() => { if (!pet.down) meow(); go('pokoj') }}><Zywy m={pet.m} w={92} sleep={pet.sen} /><b>{pet.name}</b><Hearts /></button><Streak /></div><DrogaPasek name={pet.name} /></section>
     </div>
     <Ciekawostka />
     {!window.api.phone && <Wakacje />}

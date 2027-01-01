@@ -1,5 +1,6 @@
 // Wykresy, mapy, schematy i osie jako czyste SVG: te same w edytorze, wydruku i eksporcie do Worda
 import React from 'react'
+import { czytaj, parseTree } from './drzewko.js'
 // Kolory z motywu programu, a w eksporcie do Worda zapasowe z druku
 const v = (n, h) => `var(--${n},${h})`
 const INK = v('fi', '#17233f'), MUTE = v('fm', '#52607a'), GRID = v('fg', '#dbe2ec'), BOX = v('fb', '#fff'), STEP = v('fs', '#eaf1fc'), ROOT = v('fr', '#15408f'), ACC = v('fa', '#1b4fae'), FONT = "'Sofia Sans', 'Segoe UI', sans-serif"
@@ -48,11 +49,6 @@ export function Chart({ kind, title, unit = '', rows }) {
   })}</Svg>
 }
 
-export function parseTree(text) {
-  const root = { t: '', kids: [] }, st = [{ d: -1, n: root }]
-  for (const l of String(text || '').split('\n')) { if (!l.trim()) continue; const d = l.replace(/\t/g, '  ').match(/^ */)[0].length; const n = { t: l.trim().replace(/^[-•*]\s+/, ''), kids: [] }; while (st.at(-1).d >= d) st.pop(); st.at(-1).n.kids.push(n); st.push({ d, n }) }
-  return root.kids
-}
 const BR = ['#1b4fae', '#c8202f', '#007f68', '#a87400', '#6a4ce2', '#c2497f', '#0a7d1f', '#c25a10', '#40608f'].map((c, i) => v('g' + i, c))
 export function Diagram({ kind, title, text }) {
   const top = title ? 38 : 8
@@ -67,6 +63,12 @@ export function Diagram({ kind, title, text }) {
     const rows = String(text || '').split('\n').filter(l => l.trim()); let y = top
     const it = rows.map(r => { const l = wrap(r.trim(), 440, 15), h = l.length * 19 + 20, o = { l, y, h }; y += h + 26; return o })
     return <Svg h={Math.max(40, y - 18)} label={`Schemat: ${rows.join(', potem ')}`}>{head}{it.map((o, i) => <g key={i}>{i > 0 && <path d={`M${W / 2},${o.y - 25}v17m-6,-6l6,7l6,-7`} fill="none" stroke={MUTE} strokeWidth="2" />}<rect x={W / 2 - 250} y={o.y} width="500" height={o.h} rx="9" fill={STEP} stroke={ACC} strokeWidth="1.5" /><circle cx={W / 2 - 250} cy={o.y + o.h / 2} r="14" fill={ACC} /><Txt x={W / 2 - 250} y={o.y + o.h / 2 + 5} lines={[String(i + 1)]} textAnchor="middle" fontWeight="800" fill="#fff" /><Txt x={W / 2} y={o.y + 25} lh={19} size={15} lines={o.l} textAnchor="middle" /></g>)}</Svg>
+  }
+  if (kind === 'drzewko') {
+    const it = []; let y = top + 2
+    const put = (n, d, od, l) => { const x = 6 + d * 30, w = Math.min(470, W - x - 90), t = wrap(n.t, w - 24, 15), o = { x, w, t, h: t.length * 19 + 16, y, l, od, kon: !n.odp.length }; it.push(o); y += o.h + 12; [...n.odp].sort((a, b) => !!a.n.odp.length - !!b.n.odp.length).forEach(k => put(k.n, d + 1, o, k.l)) }
+    const r = czytaj(text); if (r) put(r, 0)
+    return <Svg h={Math.max(40, y)} label={`Drzewko decyzji: ${it.map(o => (o.l ? o.l + ': ' : '') + o.t.join(' ')).join('; ')}`}>{head}{it.map((o, i) => { const tak = /^tak$/i.test(o.l), nie = /^nie$/i.test(o.l), lw = o.l ? Math.min(150, o.l.length * 7.6 + 16) : 0, kol = tak ? v('ok', '#00705c') : nie ? v('red', '#b81d2b') : ACC, bx = o.x + (o.l ? lw + 8 : 0); return <g key={i}>{o.od && <path d={`M${o.od.x + 14},${o.od.y + o.od.h}V${o.y + o.h / 2}H${o.x}`} fill="none" stroke={MUTE} strokeWidth="1.5" />}{o.l && <><rect x={o.x} y={o.y + o.h / 2 - 12} width={lw} height="24" rx="12" fill={BOX} stroke={kol} strokeWidth="2" /><Txt x={o.x + lw / 2} y={o.y + o.h / 2 + 5} lines={[wrap(o.l, 150)[0]]} textAnchor="middle" fontWeight="700" fill={kol} /></>}<rect x={bx} y={o.y} width={o.w} height={o.h} rx="8" fill={o.kon ? BOX : STEP} stroke={o.kon ? GRID : ACC} strokeWidth="1.5" /><Txt x={bx + 12} y={o.y + 23} lh={19} size={15} lines={o.t} fontWeight={o.kon ? 400 : 600} /></g> })}</Svg>
   }
   let roots = parseTree(text)
   if (roots.length !== 1) roots = [{ t: title || 'Temat', kids: roots }]

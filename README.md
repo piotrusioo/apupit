@@ -21,6 +21,11 @@ Windows może ostrzec przed uruchomieniem, bo instalator nie ma płatnego podpis
 - **Prezentacje.** Wczytujesz `.pptx` z wykładu, a dostajesz ułożoną notatkę i quiz. Działa bez internetu. Ze slajdów, które są samym obrazkiem, pytań nie będzie.
 - **iPhone.** Wersja przez Safari z ikoną na ekranie. Dane z komputera przenosisz plikiem, widgetów nie ma.
 - **Telefon z Androidem.** Ten sam program z układem na mały ekran. Połącz go z komputerem kodem QR, a notatki i postępy same się zgodzą, gdy oba urządzenia są w tym samym Wi-Fi. Na ekran główny dodasz widget ze zwierzakiem, powtórkami albo odliczaniem do egzaminu.
+- **Ucz mnie.** Jeden przycisk i gotowa sesja na 25 minut: zaległe powtórki, kawałek nowego tematu, pytania z niego i to, co poszło źle. Niczego nie wybierasz.
+- **Pytania z prawdziwych egzaminów.** 600 pytań z egzaminów wstępnych na aplikacje z 2025 i 2026 roku, z kluczem i przepisami. Ćwiczysz jedną ustawę albo cały egzamin na czas.
+- **Drzewka decyzji i oś czasu.** Od pytania do pytania aż do rozwiązania kazusu. Etapy i terminy układasz na jednej linii. Są gotowe i z Twoich notatek.
+- **Notatka ze zdjęcia.** Zdjęcie strony z zeszytu zamienia się w notatkę. Pismo odczytuje AI: na Twoim kluczu albo przez darmowy czat. Niewyraźne miejsca mają znak [?].
+- **Wspólna nauka.** Wysyłasz komuś zestaw pytań jako plik i porównujecie, co kto umie. Bez kont.
 - **Quizy i egzamin próbny.** Pytania powstają z Twoich notatek. Egzamin jest na czas i kończy się oceną od 2 do 5.
 - **Powtórki dopasowane do Ciebie.** Pytanie wraca, zanim je zapomnisz (algorytm FSRS): trudne częściej, łatwe rzadziej. Dziwne pytanie poprawisz albo ukryjesz, dodasz też własne.
 - **Zasłanianie obrazków.** Zakrywasz podpisy na schemacie, a każda zasłona staje się pytaniem.
@@ -41,11 +46,11 @@ Na start wybierasz zwierzaka. Żyje z Twojej nauki. Za dobre odpowiedzi dostajes
 
 ## Prywatność
 
-Notatki zostają na Twoim komputerze: w `%APPDATA%\apupit` i jako pliki Worda w folderze na pulpicie. Raz dziennie zapisuje się kopia w Dokumentach, w folderze „apupit kopie” (na Androidzie w Dokumentach telefonu). To zwykły plik bez hasła, a wyłączysz go w Ustawieniach. Usunięte notatki leżą w Koszu. Program działa bez konta. Z internetem łączy się, żeby sprawdzić aktualizację. Jeśli dodasz własny klucz API Gemini albo Claude i użyjesz funkcji AI, wyśle do Google albo Anthropic treść, nad którą ma pracować.
+Notatki zostają na Twoim komputerze: w `%APPDATA%\apupit` i jako pliki Worda w folderze na pulpicie. Raz dziennie zapisuje się kopia w Dokumentach, w folderze „apupit kopie” (na Androidzie w Dokumentach telefonu). To zwykły plik bez hasła, a wyłączysz go w Ustawieniach. Usunięte notatki leżą w Koszu. Program działa bez konta. Z internetem łączy się, żeby sprawdzić aktualizację. Jeśli dodasz własny klucz API Gemini albo Claude i użyjesz funkcji AI, wyśle do Google albo Anthropic treść lub zdjęcia, nad którymi ma pracować.
 
 ## Zanim zaufasz
 
-Teksty ustaw pochodzą z Kancelarii Sejmu: k.c. i k.k. z 23 listopada 2026, k.p.c. z 9 grudnia 2026, k.p.k. z 31 grudnia 2026, k.r.o. z 10 lipca 2026, k.p.a. z 12 grudnia 2025, Konstytucja ze stycznia 2015. Przed egzaminem sprawdź aktualność w [ISAP](https://isap.sejm.gov.pl). Kazusy są uproszczone i służą do nauki, to nie porady prawne.
+Teksty ustaw pochodzą z Kancelarii Sejmu: k.c. i k.k. z 23 listopada 2026, k.p.c. z 9 grudnia 2026, k.p.k. z 31 grudnia 2026, k.r.o. z 10 lipca 2026, k.p.a. z 12 grudnia 2025, Konstytucja ze stycznia 2015. Przed egzaminem sprawdź aktualność w [ISAP](https://isap.sejm.gov.pl). Pytania egzaminacyjne i klucze: [Ministerstwo Sprawiedliwości](https://www.gov.pl/web/sprawiedliwosc/zestawy-pytan-testowych), licencja CC BY-SA 4.0, zgodne z prawem z dnia egzaminu. Kazusy i drzewka są uproszczone i służą do nauki, to nie porady prawne.
 
 ## Dla programistów
 

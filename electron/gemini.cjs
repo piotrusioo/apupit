@@ -10,10 +10,10 @@ const blad = (status, e) => {
   if (status >= 500) return 'Gemini jest teraz przeciążone. Spróbuj za chwilę.'
   return `Gemini zwróciło błąd ${status}: ${e?.message || 'bez opisu'}`
 }
-async function gemini({ key, model, prompt, signal, onText = () => {}, fetch: f = fetch }) {
+async function gemini({ key, model, prompt, images = [], signal, onText = () => {}, fetch: f = fetch }) {
   let r
   try {
-    r = await f(`${URL_}${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 65536 } }) })
+    r = await f(`${URL_}${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ role: 'user', parts: [...images.map(data => ({ inline_data: { mime_type: 'image/jpeg', data } })), { text: prompt }] }], generationConfig: { maxOutputTokens: 65536 } }) })
     if (!r.ok) { let j = {}; try { j = await r.json(); if (Array.isArray(j)) j = j[0] } catch {} return { error: blad(r.status, j.error) } }
     const d = new TextDecoder(); let buf = '', text = '', koniec = '', err = ''
     const zdarzenie = l => {

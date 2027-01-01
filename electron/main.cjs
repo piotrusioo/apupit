@@ -148,18 +148,19 @@ ipcMain.handle('setKey', (_e, { kto, k }) => {
   fs.writeFileSync(keyFile(kto), safeStorage.encryptString(k.trim())); return true
 })
 let stream
-ipcMain.handle('ai', async (_e, { prompt, model, kto }) => {
+ipcMain.handle('ai', async (_e, { prompt, model, kto, images }) => {
+  const im = (Array.isArray(images) ? images : []).filter(x => typeof x === 'string' && /^[A-Za-z0-9+/=]+$/.test(x)).slice(0, 6) // zdjęcia zeszytu, JPEG w base64
   if (kto === 'gemini') {
     const key = getKey(kto); if (!key) return { error: 'Najpierw dodaj klucz Gemini w Ustawieniach.' }
     const c = stream = new AbortController(); let n = 0
-    try { return await require('./gemini.cjs').gemini({ key, model, prompt, signal: c.signal, onText: t => { n += t.length; send('ai:progress', n) } }) } finally { stream = null }
+    try { return await require('./gemini.cjs').gemini({ key, model, prompt, images: im, signal: c.signal, onText: t => { n += t.length; send('ai:progress', n) } }) } finally { stream = null }
   }
   const { default: Anthropic } = await import('@anthropic-ai/sdk')
   const apiKey = getKey(); if (!apiKey) return { error: 'Najpierw dodaj klucz API w Ustawieniach.' }
   const client = new Anthropic({ apiKey })
   try {
     const haiku = /haiku/.test(model)
-    stream = client.beta.messages.stream({ model, max_tokens: 64000, output_config: { effort: 'medium' }, ...(haiku ? {} : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }), messages: [{ role: 'user', content: prompt }] })
+    stream = client.beta.messages.stream({ model, max_tokens: 64000, output_config: { effort: 'medium' }, ...(haiku ? {} : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }), messages: [{ role: 'user', content: im.length ? [...im.map(data => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } })), { type: 'text', text: prompt }] : prompt }] })
     let n = 0; stream.on('text', t => { n += t.length; send('ai:progress', n) })
     const m = await stream.finalMessage()
     if (m.stop_reason === 'refusal') return { error: 'Model odmówił odpowiedzi na tę notatkę. Użyj wersji bez internetu.' }

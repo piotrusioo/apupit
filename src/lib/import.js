@@ -3,7 +3,8 @@ import { importPptx } from './pptx-import.js'
 import { improve } from './improve.js'
 import { fromNB } from './nb.js'
 import { plain } from './inline.js'
-import { addNote, ensureQuestions, go, guessSubject, toast } from '../store.js'
+import { addNote, ensureQuestions, get, go, guessSubject, setDb, toast } from '../store.js'
+import { czyWyzwanie, razem, rozpakuj } from './wyzwanie.js'
 import { unpack } from './share.js'
 export const EXT = ['docx', 'pptx', 'md', 'txt', 'apupit']
 export async function importFiles(files, { quiz } = {}) {
@@ -14,6 +15,10 @@ export async function importFiles(files, { quiz } = {}) {
       if (ext === 'doc') throw new Error('stary format .doc. Otwórz go w Wordzie i zapisz jako .docx')
       if (ext === 'ppt') throw new Error('stary format .ppt. Otwórz go w PowerPoincie i zapisz jako .pptx')
       if (!EXT.includes(ext)) throw new Error('obsługiwane są pliki .docx, .pptx, .md, .txt i paczki .apupit')
+      if (ext === 'apupit' && czyWyzwanie(new TextDecoder().decode(f.data))) { // zestaw od drugiej osoby albo odesłany wynik
+        const w = rozpakuj(new TextDecoder().decode(f.data)), old = get().db.wyzwania.find(x => x.id === w.id)
+        setDb(d => ({ wyzwania: old ? d.wyzwania.map(x => (x.id === w.id ? razem(x, w) : x)) : [w, ...d.wyzwania] })); go('start'); go('wyzwanie', { id: w.id }); toast(old ? 'Wynik dołączony do porównania.' : 'Zestaw wczytany. Teraz Twoja kolej.'); continue
+      }
       if (ext === 'apupit') { const p = unpack(new TextDecoder().decode(f.data)), n = addNote({ ...p, src: p.title, nameBy: 'ja' }); packs++; made.push(n); continue }
       if (ext === 'pptx') { // prezentacja od razu staje się ułożoną notatką z pytaniami
         const p = await importPptx(f.data), src = p.title || title, n = addNote({ title: src, src, doc: improve(p.doc).doc, subject: guessSubject(src) || guessSubject(title) || guessSubject(p.doc.content.slice(0, 6).map(plain).join(' ')) })

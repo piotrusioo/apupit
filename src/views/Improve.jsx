@@ -11,15 +11,16 @@ import { aiKto } from '../lib/ai.js'
 
 export const View = ({ doc }) => { const ed = useEditor({ extensions, content: doc, editable: false, editorProps: { attributes: { class: 'paper' } } }, [doc]); return <EditorContent editor={ed} /> }
 
-export function AiBox({ prompt, onText, label }) {
+// images: zdjęcia jako data:image/jpeg. Bez klucza trzeba je dołączyć w czacie samemu
+export function AiBox({ prompt, onText, label, images }) {
   const { db } = useStore(), { kto, model, firma } = aiKto(db.settings), [key, setKey] = useState(null), [busy, setBusy] = useState(0), [paste, setPaste] = useState(''), [err, setErr] = useState('')
   useEffect(() => { window.api.hasKey(kto).then(setKey); return window.api.on('ai:progress', n => setBusy(Math.max(1, n))) }, [kto])
   const take = t => { try { onText(t); setErr('') } catch (e) { setErr(e.message) } }
-  const run = async () => { setErr(''); setBusy(1); const r = await window.api.ai({ prompt: prompt(), model, kto }); setBusy(0); r.error ? setErr(r.error) : take(r.text) }
-  const copy = async () => { await navigator.clipboard.writeText(prompt()); toast('Skopiowano polecenie razem z notatką. Wklej je do czatu.') }
+  const run = async () => { setErr(''); setBusy(1); const r = await window.api.ai({ prompt: prompt(), model, kto, ...(images ? { images: images.map(s => s.split(',')[1]) } : {}) }); setBusy(0); r.error ? setErr(r.error) : take(r.text) }
+  const copy = async () => { await navigator.clipboard.writeText(prompt()); toast(images ? 'Skopiowano polecenie. Wklej je do czatu i dołącz tam te same zdjęcia.' : 'Skopiowano polecenie razem z notatką. Wklej je do czatu.') }
   return <div className="aibox">
-    {key ? <div className="row">{busy ? <><span className="spin" /><span>{busy > 1 ? `Pisze… ${busy.toLocaleString('pl-PL')} znaków` : 'Czyta notatkę…'}</span><button className="btn small" onClick={() => window.api.aiStop()}>Przerwij</button></> : <><button className="btn primary" onClick={run}><I.Sparkles size={18} /> {label}</button><span className="hint">Notatka zostanie wysłana do {firma} na Twoim kluczu API.</span></>}</div>
-      : <div className="steps"><div><b>1</b><p>Skopiuj polecenie z notatką i wklej je do ChatGPT, Claude albo Gemini. Wystarczy darmowe konto.</p><button className="btn" onClick={copy}><I.Copy size={16} /> Skopiuj polecenie</button></div><div><b>2</b><p>Skopiuj całą odpowiedź czatu i wklej ją tutaj.</p><textarea rows="3" value={paste} aria-label="Odpowiedź czatu" placeholder="Wklej odpowiedź" onChange={e => setPaste(e.target.value)} /><button className="btn primary" disabled={!paste.trim()} onClick={() => take(paste)}>Wczytaj odpowiedź</button></div><p className="hint pc">Masz klucz API Gemini albo Claude? <button className="inline" onClick={() => go('ustawienia')}>Dodaj go w Ustawieniach</button>, a program zrobi to jednym kliknięciem.</p></div>}
+    {key ? <div className="row">{busy ? <><span className="spin" /><span>{busy > 1 ? `Pisze… ${busy.toLocaleString('pl-PL')} znaków` : images ? 'Czyta pismo…' : 'Czyta notatkę…'}</span><button className="btn small" onClick={() => window.api.aiStop()}>Przerwij</button></> : <><button className="btn primary" onClick={run}><I.Sparkles size={18} /> {label}</button><span className="hint">{images ? 'Zdjęcia zostaną wysłane' : 'Notatka zostanie wysłana'} do {firma} na Twoim kluczu API.</span></>}</div>
+      : <div className="steps"><div><b>1</b><p>{images ? 'Skopiuj polecenie, wklej je do ChatGPT, Claude albo Gemini i dołącz tam te same zdjęcia.' : 'Skopiuj polecenie z notatką i wklej je do ChatGPT, Claude albo Gemini.'} Wystarczy darmowe konto.</p><button className="btn" onClick={copy}><I.Copy size={16} /> Skopiuj polecenie</button></div><div><b>2</b><p>Skopiuj całą odpowiedź czatu i wklej ją tutaj.</p><textarea rows="3" value={paste} aria-label="Odpowiedź czatu" placeholder="Wklej odpowiedź" onChange={e => setPaste(e.target.value)} /><button className="btn primary" disabled={!paste.trim()} onClick={() => take(paste)}>Wczytaj odpowiedź</button></div><p className="hint pc">Masz klucz API Gemini albo Claude? <button className="inline" onClick={() => go('ustawienia')}>Dodaj go w Ustawieniach</button>, a program zrobi to jednym kliknięciem.</p></div>}
     {err && <p className="err" role="alert">{err}</p>}</div>
 }
 

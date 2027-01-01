@@ -59,7 +59,7 @@ async function saveAs({ name, ext, data }) {
   try { await Share.share({ title: file, files: [uri] }); return file } catch (e) { if (/cancel/i.test(e.message)) return false; throw e }
 }
 // Android nie zna rozszerzeń .apupit i .md, więc wybór jest otwarty, a zły plik odrzuca wczytywanie
-const pick = ({ multi } = {}) => new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.multiple = !!multi; i.hidden = true; document.body.append(i); i.oncancel = () => { i.remove(); ok([]) }; i.onchange = async () => { i.remove(); ok(await Promise.all([...i.files].map(async f => ({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) })))) }; i.click() })
+const pick = ({ multi, obraz, aparat } = {}) => new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.multiple = !!multi; if (obraz) i.accept = 'image/*'; if (aparat) { i.capture = 'environment'; i.multiple = false } i.hidden = true; document.body.append(i); i.oncancel = () => { i.remove(); ok([]) }; i.onchange = async () => { i.remove(); ok(await Promise.all([...i.files].map(async f => ({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) })))) }; i.click() })
 
 if (!window.api) {
   const no = async () => false

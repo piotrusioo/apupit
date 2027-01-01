@@ -1,12 +1,14 @@
 // Łączenie na bieżąco: każda strona porównuje się z tym, co obie miały ostatnio (base), więc widać też usunięcia
 import { best, deep, maxes, mergeNote, questions } from './merge.js'
 import { joinHidden } from './pytania.js'
+import { lacz } from './testy.js'
+import { razem } from './wyzwanie.js'
 export function hash(s) { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677) } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (b >>> 0).toString(36) + (a >>> 0).toString(36) }
 // kolejność pól i notatek bywa inna na każdym urządzeniu, więc nie może się liczyć jako zmiana
 const flat = (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(x => [x, v[x]])) : v)
 const h = x => hash(JSON.stringify(x ?? null, flat)), memo = f => { const m = new WeakMap(); return n => m.get(n) || (m.set(n, f(n)), m.get(n)) }
 const content = memo(n => h([n.title, n.subject, n.doc])), whole = memo(({ rev, qRev, ...n }) => h(n))
-const LISTS = ['events', 'tasks', 'kazusy', 'pary', 'quizzes', 'zakupy'], KEYS = [...LISTS, 'monety', 'gra', 'pokoj', 'rekordGry', 'rekordy', 'days', 'focus', 'exams', 'cases', 'badges', 'pet', 'rekord', 'szafa']
+const LISTS = ['events', 'tasks', 'kazusy', 'pary', 'quizzes', 'zakupy', 'wyzwania'], KEYS = [...LISTS, 'testy', 'monety', 'gra', 'pokoj', 'rekordGry', 'rekordy', 'days', 'focus', 'exams', 'cases', 'badges', 'pet', 'rekord', 'szafa']
 export const pickDb = db => ({ ...Object.fromEntries(KEYS.map(k => [k, db[k]])), settings: { ubrania: db.settings.ubrania } })
 export const marks = notes => Object.fromEntries(notes.map(n => [n.id, whole(n)]))
 export const digest = ({ notes, db }) => { const d = pickDb(db); for (const k of LISTS) d[k] = listMarks(d[k]); return h([marks(notes), d]) }
@@ -32,6 +34,7 @@ function note(l, r, who) {
 }
 const plain = (l, r, who) => (who === 2 ? r : l)
 const quiz = (l, r, who) => ({ ...plain(l, r, who), runs: [...(l.runs || []), ...(r.runs || []).filter(x => !(l.runs || []).some(y => y.at === x.at))].sort((a, b) => b.at - a.at).slice(0, 30) })
+const wyzw = (l, r, who) => razem(plain(l, r, who), who === 2 ? l : r)
 const one = (l, r, b) => (h(l) === h(r) ? l : l == null || (b && h(l) === b) ? r ?? null : l)
 const byKey = o => Object.entries(o || {}).map(([id, v]) => ({ id, v }))
 
@@ -42,7 +45,7 @@ export function sync(local, inc, base) {
   const old = new Map(local.notes.map(n => [n.id, n]))
   const badges = { ...e.badges }; for (const k in d.badges) badges[k] = Math.min(d.badges[k], badges[k] || Infinity)
   return { put: notes.filter(n => !old.has(n.id) || whole(old.get(n.id)) !== whole(n)), gone: gone.map(n => n.id), db: {
-    ...d, ...Object.fromEntries(LISTS.map(k => [k, list(d[k], e[k], B[k], h, k === 'quizzes' ? quiz : plain)])), focus: deep(d.focus, e.focus), monety: deep(d.monety, e.monety), gra: deep(d.gra, e.gra), rekordy: maxes(d.rekordy, e.rekordy), rekordGry: Math.max(d.rekordGry || 0, e.rekordGry || 0), badges, days: maxes(d.days, e.days),
+    ...d, ...Object.fromEntries(LISTS.map(k => [k, list(d[k], e[k], B[k], h, k === 'quizzes' ? quiz : k === 'wyzwania' ? wyzw : plain)])), focus: deep(d.focus, e.focus), monety: deep(d.monety, e.monety), gra: deep(d.gra, e.gra), testy: lacz(d.testy, e.testy), rekordy: maxes(d.rekordy, e.rekordy), rekordGry: Math.max(d.rekordGry || 0, e.rekordGry || 0), badges, days: maxes(d.days, e.days),
     cases: Object.fromEntries(list(byKey(d.cases), byKey(e.cases), B.cases, x => h(x.v), plain).map(x => [x.id, x.v])),
     exams: [...(d.exams || []), ...(e.exams || []).filter(x => !(d.exams || []).some(y => y.at === x.at))].sort((x, y) => y.at - x.at), szafa: [...new Set([...(d.szafa || []), ...(e.szafa || [])])],
     pet: one(d.pet, e.pet, B.pet), pokoj: Object.keys(d.pokoj || {}).length ? one(d.pokoj, e.pokoj, B.pokoj) : e.pokoj || {}, rekord: best(d.rekord, e.rekord), settings: { ...d.settings, ubrania: one(d.settings.ubrania, e.settings?.ubrania, B.ubrania) || [] } } }

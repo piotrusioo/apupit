@@ -4,13 +4,14 @@ import fs from 'node:fs'
 import * as pdf from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { readPdf } from '../src/lib/book.js'
 const UP = '⁰¹²³⁴⁵⁶⁷⁸⁹'
-// indeks górny zapisany jest jako [1]; przypisy i dopiski na marginesie mają mniejszą czcionkę
+// indeks górny zapisany jest jako [1] albo jako mała, podniesiona cyfra zaraz po numerze (k.r.o.); przypisy i dopiski na marginesie mają mniejszą czcionkę
 const items = l => {
-  let y = 0
-  return l.filter(x => !x.str.trim() || Math.abs(x.transform[3]) >= 11 || /^\[\d+[a-z]*\]$/.test(x.str.trim())).map(x => {
+  let y = 0, base = 0, prev = ''
+  const small = x => { const s = x.str.trim(), h = Math.abs(x.transform[3]), up = x.transform[5] - base, po = /(\d[a-z]?|dm)$/.test(prev); if (s) prev = s; if (h >= 11 && s) base = x.transform[5]; return /^\[\d+[a-z]*\]$/.test(s) || (h > 7 && h < 11 && /^\d+$/.test(s) && up > 3 && up < 7 && po) }
+  return l.filter(x => { const up = small(x); return !x.str.trim() || Math.abs(x.transform[3]) >= 11 || up }).map(x => {
     if (!x.str.trim()) return x
     if (Math.abs(x.transform[3]) >= 11) { y = x.transform[5]; return { ...x, str: x.str.replace(/</g, '[Zmiana ogłoszona, sprawdź datę wejścia w życie] ').replace(/>/g, '') } }
-    const t = [...x.transform]; t[5] = y; return { ...x, transform: t, height: 12, str: x.str.trim().slice(1, -1).replace(/\d/g, d => UP[d]) }
+    const t = [...x.transform]; t[5] = y; return { ...x, transform: t, height: 12, str: x.str.trim().replace(/[[\]]/g, '').replace(/\d/g, d => UP[d]) }
   })
 }
 const lib = { getDocument: o => ({ promise: pdf.getDocument(o).promise.then(d => ({ numPages: d.numPages, getMetadata: () => d.getMetadata(), getPage: async n => { const p = await d.getPage(n); return { getTextContent: async () => { const c = await p.getTextContent(); return { ...c, items: items(c.items) } }, getOperatorList: () => p.getOperatorList(), commonObjs: p.commonObjs, cleanup: () => p.cleanup() } } })) }) }
