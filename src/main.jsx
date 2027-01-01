@@ -4,11 +4,12 @@ import { createRoot } from 'react-dom/client'
 import * as I from 'lucide-react'
 import './fonts.css'
 import './styles.css'
-import { useStore, init, go, closeToast, setDb, toast as say } from './store.js'
+import { useStore, init, get, go, closeToast, setDb, toast as say } from './store.js'
 import { Plate, Dialog } from './ui.jsx'
 import kotek from './img/kotek.jpg'
 import { importFiles } from './lib/import.js'
 import { dueCount } from './lib/learn.js'
+import { METAL, nowe } from './lib/pamiatki.js'
 import Search from './views/Search.jsx'
 import { initCare } from './lib/opieka.js'
 import Home from './views/Home.jsx'
@@ -58,6 +59,12 @@ function App() {
     if (got.length) setDb(d => ({ badges: { ...d.badges, ...Object.fromEntries(got.map(b => [b[0], Date.now()])) } }))
     say([got.length && `${got.length === 1 ? 'Nowa odznaka' : 'Nowe odznaki'}: ${got.map(b => b[1]).join(', ')}`, neu.length && `${s.db.pet?.name || 'Zwierzak'} ma nowe ubranie: ${neu.map(c => c[1].toLowerCase()).join(', ')}`].filter(Boolean).join('. '), { label: 'Zobacz', run: () => go('odznaki') })
   }, [s.ready, s.db.days, s.db.exams, s.db.cases, s.db.focus, s.db.rekordy, s.notes])
+  // Pamiątki za działy: sprawdzane chwilę po ostatniej odpowiedzi, żeby nie przerywać quizu
+  useEffect(() => {
+    if (!s.ready) return
+    const t = setTimeout(() => { const up = nowe(get().notes, get().db.rekordy), k = Object.keys(up); if (!k.length) return; setDb(d => ({ rekordy: { ...d.rekordy, ...up } })); say(k.length === 1 ? `Nowa pamiątka (${METAL[up[k[0]]].toLowerCase()}): ${k[0].slice(k[0].indexOf('|') + 1)}` : `Nowe pamiątki: ${k.length}`, { label: 'Zobacz', run: () => go('pokoj', { tab: 'pamiatki' }) }) }, 1500)
+    return () => clearTimeout(t)
+  }, [s.ready, s.notes])
   useEffect(() => { if (s.ready) { initWidget(); initWeb(); initCare() } }, [s.ready])
   useEffect(() => { const f = e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !document.querySelector('dialog[open]')) { e.preventDefault(); go('szukaj') } }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f) }, [])
   if (!s.ready) return null
@@ -73,7 +80,7 @@ function App() {
     {small ? <nav className="tabs">{NAV.map(tab)}<button className={rest.some(x => x[0] === on) ? 'on' : ''} onClick={() => setMore(true)}><I.Ellipsis size={22} /><span>Więcej</span></button></nav> : <nav className="side">{logo}{find}{[...NAV, null, ...(more || side.some(x => x[0] === on) ? side : [])].map(x => { if (!x) return <button key="wiecej" className="more" aria-expanded={more || side.some(x => x[0] === on)} onClick={() => setMore(!more)}><I.Ellipsis size={20} />Więcej</button>; const [k, l, Ic] = x; return <button key={k} className={on === k ? 'on' : ''} aria-current={on === k ? 'page' : undefined} onClick={() => go(k)}><Ic size={20} />{l}{k === 'quiz' && due > 0 && <em title="Pytania do powtórki">{due}</em>}{k === 'ustawienia' && /jest|gotowa/.test(s.update?.state) && <em title="Jest aktualizacja">1</em>}</button> })}<span className="sp" /><FocusBox />{/jest|gotowa/.test(s.update?.state) ? <button className="newv" onClick={() => go('ustawienia')}><I.Gift size={18} /> Nowa wersja {s.update.version}</button> : <small>Wersja {s.version}</small>}</nav>}
     {small && more && <Dialog title="Więcej" onClose={() => setMore(false)}><div className="moreg">{rest.map(tab)}</div>{!timer && <FocusBox />}</Dialog>}
     {small && timer && <div className="ftop"><FocusBox /></div>}
-    <main><Guard key={key}>{view.name === 'start' && <Home />}{view.name === 'kariera' && <Career />}{view.name === 'droga' && <Path />}{view.name === 'notatki' && <Notes />}{view.name === 'notatka' && (note ? <Editor key={note.id} note={note} /> : <Notes />)}{view.name === 'popraw' && note && <Improve key={note.id} note={note} />}{view.name === 'esej' && (note ? <Essay key={note.id} note={note} /> : <Notes />)}{view.name === 'ksiazki' && <Books view={view} />}{view.name === 'quiz' && <Quiz view={view} />}{view.name === 'kalendarz' && <Calendar view={view} />}{view.name === 'ucz' && <Ucz view={view} />}{view.name === 'testy' && <Testy view={view} />}{view.name === 'wyzwanie' && <Wyzwanie view={view} />}{view.name === 'plan' && <Plan view={view} />}{view.name === 'kazusy' && <Cases />}{view.name === 'odznaki' && <Awards />}{view.name === 'pokoj' && <Room />}{view.name === 'gra' && <Games view={view} />}{view.name === 'trening' && <Drill view={view} />}{view.name === 'fiszki' && <Cards view={view} />}{view.name === 'sciaga' && note && <Sheet key={note.id} note={note} />}{view.name === 'szukaj' && <Search />}{view.name === 'ustawienia' && <Settings />}</Guard></main>
+    <main><Guard key={key}>{view.name === 'start' && <Home />}{view.name === 'kariera' && <Career />}{view.name === 'droga' && <Path />}{view.name === 'notatki' && <Notes />}{view.name === 'notatka' && (note ? <Editor key={note.id} note={note} /> : <Notes />)}{view.name === 'popraw' && note && <Improve key={note.id} note={note} />}{view.name === 'esej' && (note ? <Essay key={note.id} note={note} /> : <Notes />)}{view.name === 'ksiazki' && <Books view={view} />}{view.name === 'quiz' && <Quiz view={view} />}{view.name === 'kalendarz' && <Calendar view={view} />}{view.name === 'ucz' && <Ucz view={view} />}{view.name === 'testy' && <Testy view={view} />}{view.name === 'wyzwanie' && <Wyzwanie view={view} />}{view.name === 'plan' && <Plan view={view} />}{view.name === 'kazusy' && <Cases />}{view.name === 'odznaki' && <Awards />}{view.name === 'pokoj' && <Room view={view} />}{view.name === 'gra' && <Games view={view} />}{view.name === 'trening' && <Drill view={view} />}{view.name === 'fiszki' && <Cards view={view} />}{view.name === 'sciaga' && note && <Sheet key={note.id} note={note} />}{view.name === 'szukaj' && <Search />}{view.name === 'ustawienia' && <Settings />}</Guard></main>
     <LawPop />
     {drag && <div className="dropzone"><I.FileUp size={40} />Upuść notatki z Worda lub prezentację</div>}
     {!s.db.pet && !later && <PetPicker onClose={() => setLater(true)} />}

@@ -2,7 +2,7 @@ import { Presentation } from 'lucide-react'
 import { pickSlides } from '../lib/import.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import * as I from 'lucide-react'
-import { useStore, go, ensureQuestions, editNote, earn, get, logAnswer, toast, saveQuiz, editQuiz, removeQuiz } from '../store.js'
+import { useStore, go, ensureQuestions, editNote, get, logAnswer, toast, saveQuiz, editQuiz, removeQuiz, zaplac, zaPytanie } from '../store.js'
 import { answer, dueCount, isDue, iso, nextGoal, noteLevel, plural, qLevel, seenPct, streak } from '../lib/learn.js'
 import { closeEnough, mergeQuestions, shuffle } from '../lib/quiz.js'
 import { quizPrompt, readQuiz } from '../lib/ai.js'
@@ -73,7 +73,7 @@ export function Run({ run, onEnd, again, back, wroc }) {
   const fixed = q => setList(list.map((y, k) => (k === i ? { ...y, q, opts: q.type === 'abcd' ? shuffle([q.answer, ...q.wrong]) : y.opts } : y)))
   // ukryte pytanie znika z tego quizu; już zaliczone zostaje w wyniku
   const drop = () => { hideQ(x.nid, x.q); if (got) return next(); if (list.length === 1) return onEnd(); setText(''); setList(list.filter((_, k) => k !== i)) }
-  const grade = (ok, given) => { if (got) return; setGot({ ok, given }); setRes([...res, { ...x, ok, given }]); x.zapis ? x.zapis(ok) : editNote(x.nid, n => ({ questions: n.questions.map(q => (q.id === x.q.id ? answer(q, ok) : q)) })); logAnswer(); earn(ok === true ? 2 : ok ? 1 : 0); react(ok ? 'tak' : 'nie'); if (/fiszka|kazus|obraz/.test(x.q.type)) next() }
+  const grade = (ok, given) => { if (got) return; const m = zaplac([zaPytanie(x, ok)]); setGot({ ok, given }); setRes([...res, { ...x, ok, given, m }]); x.zapis ? x.zapis(ok) : editNote(x.nid, n => ({ questions: n.questions.map(q => (q.id === x.q.id ? answer(q, ok) : q)) })); logAnswer(); react(ok ? 'tak' : 'nie'); if (/fiszka|kazus|obraz/.test(x.q.type)) next() }
   const next = () => { setGot(null); setText(''); setI(i + 1) }
   const [show, setShow] = useState(false), pet = usePet()
   useEffect(() => { setShow(false) }, [i, x?.q.id])
@@ -85,7 +85,7 @@ export function Run({ run, onEnd, again, back, wroc }) {
   if (done && run.koniec) return null
   if (done) {
     const good = res.filter(r => r.ok === true).length, bad = res.filter(r => r.ok !== true), ids = Object.keys(run.before), redo = bad.map(b => b.zapis ? { ...b, given: undefined, ok: undefined } : ({ nid: b.nid, q: get().notes.find(n => n.id === b.nid)?.questions.find(q => q.id === b.q.id) })).filter(b => b.q)
-    return <div className="page result"><h1>{good} z {res.length} dobrze</h1>{good > 0 && <p className="zarobek"><I.Coins size={18} /> +{res.reduce((a, r) => a + (r.ok === true ? 2 : r.ok ? 1 : 0), 0)} dla {pet.name} <button className="inline" onClick={() => go('pokoj')}>Do pokoju</button></p>}{res.length >= 5 && good / res.length < 0.3 && <div className="cat small"><img src={kotek} alt="Smutny kotek zawinięty w kocyk" /><p>Kotek w Ciebie wierzy. Powtórz błędy i będzie lepiej.</p></div>}{ids.map(id => { const n = get().notes.find(z => z.id === id); if (!n) return null; const now = noteLevel(n), df = now - run.before[id], g = nextGoal(n); return <div className="lv" key={id}><b>{n.title}</b><Level p={now} big /><span className="hint">{df > 0 ? `+${df} punktów` : df < 0 ? `${df} punktów` : 'bez zmian'}{g && <><br />ok. {g.left} do „{g.name}”</>}</span></div> })}<section className="panel"><Streak /></section>
+    return <div className="page result"><h1>{good} z {res.length} dobrze</h1>{res.some(r => r.m) && <p className="zarobek"><I.Coins size={18} /> +{res.reduce((a, r) => a + (r.m || 0), 0)} dla {pet.name} <button className="inline" onClick={() => go('pokoj')}>Do pokoju</button></p>}{res.length >= 5 && good / res.length < 0.3 && <div className="cat small"><img src={kotek} alt="Smutny kotek zawinięty w kocyk" /><p>Kotek w Ciebie wierzy. Powtórz błędy i będzie lepiej.</p></div>}{ids.map(id => { const n = get().notes.find(z => z.id === id); if (!n) return null; const now = noteLevel(n), df = now - run.before[id], g = nextGoal(n); return <div className="lv" key={id}><b>{n.title}</b><Level p={now} big /><span className="hint">{df > 0 ? `+${df} punktów` : df < 0 ? `${df} punktów` : 'bez zmian'}{g && <><br />ok. {g.left} do „{g.name}”</>}</span></div> })}<section className="panel"><Streak /></section>
       <div className="row">{redo.length > 0 && <button className="btn primary" onClick={() => again(redo)}><I.RotateCcw size={17} /> Powtórz błędy ({redo.length})</button>}<button className="btn" onClick={onEnd}>{wroc || 'Nowy quiz'}</button><button className="btn" onClick={() => go(back || 'start')}>{back ? 'Wróć do planu' : 'Na pulpit'}</button></div>
       {bad.length > 0 && <section className="panel"><h2>Do poprawy</h2>{bad.map((b, k) => <div className="miss" key={k}><b>{b.q.q}</b><p className="pre">{b.q.answer}</p></div>)}</section>}</div>
   }

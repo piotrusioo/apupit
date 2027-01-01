@@ -9,7 +9,7 @@ import { Run } from './Quiz.jsx'
 import Exam, { liveExam, startExam } from './Exam.jsx'
 
 const zapisz = (id, ok) => setDb(d => ({ testy: { ...d.testy, [id]: answer(d.testy?.[id] || {}, ok) } }))
-const wiersz = (x, los = true) => ({ q: x.q, law: '', zapis: ok => zapisz(x.id, ok), opts: los ? shuffle(x.q.opts) : x.q.opts })
+const wiersz = (x, los = true) => ({ q: x.q, law: '', stan: () => get().db.testy?.[x.id] || {}, zapis: ok => zapisz(x.id, ok), opts: los ? shuffle(x.q.opts) : x.q.opts })
 export default function Testy({ view }) {
   const { db, notes } = useStore(), [all, setAll] = useState(null), [run, setRun] = useState(null), [exam, setExam] = useState(!!liveExam()), [wiecej, setWiecej] = useState(false)
   useEffect(() => { wczytaj().then(l => { setAll(l); if (view.akt) cwicz(l.filter(x => x.akt === view.akt)) }, () => setAll([])) }, [])

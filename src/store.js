@@ -2,9 +2,10 @@ import { useSyncExternalStore } from 'react'
 import { uid } from './lib/inline.js'
 import { makeQuestions, mergeQuestions } from './lib/quiz.js'
 import { iso } from './lib/learn.js'
+import { skrot, stawka, wyplata } from './lib/pokoj.js'
 import { NEW, isGeneric, smartName, unique } from './lib/names.js'
 
-const EMPTY = { books: [], events: [], tasks: [], quizzes: [], days: {}, focus: {}, exams: [], kazusy: [], cases: {}, badges: {}, pet: null, pary: [], rekord: null, monety: {}, zakupy: [], pokoj: {}, gra: {}, rekordGry: 0, rekordy: {}, testy: {}, wyzwania: [], settings: { theme: 'jasny', model: 'claude-opus-5-6', autoUpdate: true, desk: true, goal: 20, remind: true, remindAt: '18:00', background: false } }
+const EMPTY = { books: [], events: [], tasks: [], quizzes: [], days: {}, focus: {}, exams: [], kazusy: [], cases: {}, badges: {}, pet: null, pary: [], rekord: null, monety: {}, zakupy: [], pokoj: {}, gra: {}, rekordGry: 0, rekordy: {}, testy: {}, wyzwania: [], pokoje: {}, platne: {}, settings: { theme: 'jasny', model: 'claude-opus-5-6', autoUpdate: true, desk: true, goal: 20, remind: true, remindAt: '18:00', background: false } }
 let S = { ready: false, notes: [], db: EMPTY, version: '', view: { name: 'start' }, toast: null, update: null }
 const subs = new Set(), dirty = new Map()
 let dbDirty = false, timer
@@ -92,6 +93,10 @@ export function ensureQuestions(id) {
 export const logAnswer = (n = 1) => n && setDb(d => { const k = iso(new Date()); return { days: { ...d.days, [k]: (d.days[k] || 0) + n } } })
 // Monety osobno dla telefonu i komputera, żeby przy łączeniu żadna nie zginęła
 export const earn = n => n > 0 && setDb(d => { const k = iso(new Date()), w = window.api.phone ? 'tel' : 'pc', m = d.monety || {}; return { monety: { ...m, [k]: { ...m[k], [w]: (m[k]?.[w] || 0) + n } } } })
+// Zapłata bez nabijania: [klucz, ile]. Klucz płaci raz dziennie, zwraca sumę
+export function zaplac(lista) { const r = wyplata(S.db.platne, lista); if (r.suma) { setDb(() => ({ platne: r.platne })); earn(r.suma) } return r.suma }
+// Za pytanie z notatki albo spoza niej. Wołać przed zapisaniem odpowiedzi, bo liczy się, czy było do powtórki
+export const zaPytanie = (x, ok) => { const q = x.stan ? x.stan() : x.nid ? S.notes.find(n => n.id === x.nid)?.questions?.find(q => q.id === x.q.id) : x.q; return [x.nid ? x.nid + x.q.id : 'q' + skrot(x.q.q), stawka(q || x.q, ok)] }
 // Zapisane quizy: ten sam zestaw notatek i tryb to ten sam quiz
 export function saveQuiz({ nids, mode, count }) {
   const k = [...nids].sort().join(), old = S.db.quizzes.find(q => q.mode === mode && [...q.nids].sort().join() === k), id = old?.id || uid()

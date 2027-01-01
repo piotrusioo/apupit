@@ -14,8 +14,12 @@ export function answer(q, ok, now = Date.now()) {
   // zaliczanie tego samego w kółko jednego dnia nie podbija poziomu ponad drugie pudełko
   const fresh = !q.last || now - q.last > 6 * 36e5
   const box = ok === true ? (fresh || b < 2 ? Math.min(5, b + 1) : b) : ok === 'prawie' ? b : Math.max(0, b - 2)
-  return { ...q, ...step(q, ok, now), box, last: now, seen: (q.seen || 0) + 1, ok: (q.ok || 0) + (ok === true ? 1 : 0) }
+  // od: od kiedy bez pomyłki. Pytania sprzed tej zmiany liczą się od ostatniej odpowiedzi
+  const dot = q.od ?? (b ? q.last : 0), od = ok === true ? dot || now : ok ? dot : 0
+  return { ...q, ...step(q, ok, now), box, od, last: now, seen: (q.seen || 0) + 1, ok: (q.ok || 0) + (ok === true ? 1 : 0) }
 }
+// Ile dni minęło od pierwszej do ostatniej dobrej odpowiedzi bez pomyłki po drodze
+export const pamieta = q => (q.box && q.od ? (q.last - q.od) / DAY : 0)
 export const noteLevel = (n, now) => (n.questions?.length ? Math.round((100 * n.questions.reduce((s, q) => s + qLevel(q, now), 0)) / n.questions.length) : 0)
 export const dueCount = n => (n.questions || []).filter(q => q.seen && isDue(q)).length
 export const levelName = p => (p >= 90 ? 'Na blachę' : p >= 70 ? 'Umiem' : p >= 45 ? 'Kojarzę' : p >= 15 ? 'Coś świta' : p > 0 ? 'Pierwsze podejście' : 'Nieruszona')

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import * as I from 'lucide-react'
-import { go, get, editNote, earn, logAnswer, setDb, useStore } from '../store.js'
+import { go, get, editNote, logAnswer, setDb, useStore, zaplac, zaPytanie } from '../store.js'
 import { answer, plural } from '../lib/learn.js'
 import { grade } from '../lib/plan.js'
 import { closeEnough } from '../lib/quiz.js'
@@ -23,9 +23,10 @@ export default function Exam({ onEnd }) {
     if (!live) return
     const e = live; live = null
     const rows = e.list.map((x, k) => ({ ...x, given: e.ans[k], ok: good(x, e.ans[k]) })), n = rows.filter(r => r.ok).length, p = Math.round((100 * n) / rows.length)
+    zaplac(rows.filter(r => r.ok).map(r => zaPytanie(r, true)))
     for (const id of e.nids) editNote(id, z => ({ questions: z.questions.map(q => { const r = rows.find(y => y.nid === id && y.q.id === q.id); return r ? answer(q, r.ok) : q }) }))
     rows.forEach(r => r.given && r.zapis?.(r.ok))
-    logAnswer(rows.filter(r => r.given).length); earn(2 * rows.filter(r => r.ok).length)
+    logAnswer(rows.filter(r => r.given).length)
     setDb(d => ({ exams: [{ at: Date.now(), nids: e.nids, ...(e.name ? { name: e.name } : {}), good: n, total: rows.length, p, grade: e.prog ? (n >= rows.length * e.prog ? 'zal' : 'nzal') : grade(p)[0], sec: Math.round((Math.min(Date.now(), e.end) - e.from) / 1000) }, ...d.exams].slice(0, 100) }))
     setAsk(false); setRes({ rows, n, p, late: Date.now() >= e.end, name: e.name, prog: e.prog })
   }

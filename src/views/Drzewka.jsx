@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import * as I from 'lucide-react'
-import { addNote, earn, editNote, get, go, logAnswer, snapshot, toast } from '../store.js'
+import { addNote, editNote, get, go, logAnswer, snapshot, toast, zaplac } from '../store.js'
 import { DRZEWKA } from '../data/drzewka.js'
 import { czytaj, czytajAI, drzewkoPrompt, zNotatki } from '../lib/drzewko.js'
 import { lawOfSubject } from '../lib/laws.js'
@@ -23,7 +23,7 @@ export default function Drzewka({ notes }) {
       <div className="seg" role="tablist">{[['klik', 'Krok po kroku'], ...(x.cases ? [['kazus', 'Kazusy']] : []), ['calosc', 'Całe drzewko']].map(([t, l]) => <button key={t} role="tab" aria-selected={tryb === t} onClick={() => tr(t)}>{l}</button>)}</div>
       {tryb === 'klik' && <section className="panel"><Klikaj key={raz} d={d} def={x.law} /></section>}
       {tryb === 'calosc' && <section className="panel"><div className="drz"><Diagram kind="drzewko" title="" text={x.text} /></div>{!x.nid && <button className="btn" onClick={wNotatce}><I.NotebookPen size={17} /> Zapisz jako notatkę</button>}{x.nid && !x.auto && <button className="btn" onClick={() => go('notatka', { id: x.nid })}>Otwórz notatkę</button>}</section>}
-      {tryb === 'kazus' && <section className="panel"><p className="hint">Kazus {nr + 1} z {x.cases.length}</p><p className="kaz">{k[0]}</p><Klikaj key={raz + '-' + nr} d={d} def={x.law} wzor={k[1].split(' ')} onKoniec={b => { setKon(b); logAnswer(); earn(b ? 1 : 3) }} />
+      {tryb === 'kazus' && <section className="panel"><p className="hint">Kazus {nr + 1} z {x.cases.length}</p><p className="kaz">{k[0]}</p><Klikaj key={raz + '-' + nr} d={d} def={x.law} wzor={k[1].split(' ')} onKoniec={b => { setKon(b); logAnswer(); zaplac([[`dr${x.id}${nr}`, b ? 1 : 3]]) }} />
         {kon !== null && <><p className={kon ? '' : 'ok'}>{kon ? `Pomyłki po drodze: ${kon}. Sprawdź je wyżej.` : 'Cała droga bez pomyłki.'}</p><div className="row">{nr + 1 < x.cases.length ? <button className="btn primary" onClick={() => { setNr(nr + 1); setKon(null) }}>Następny kazus</button> : <button className="btn primary" onClick={() => setX(null)}>Inne drzewko</button>}<button className="btn" onClick={() => { setKon(null); setRaz(raz + 1) }}>Jeszcze raz</button></div></>}</section>}</div>
   }
   const karta = t => <button className="srow" key={t.id} onClick={() => otworz(t)}><b>{t.title}</b><small>{t.cases ? `${t.cases.length} ${plural(t.cases.length, 'kazus', 'kazusy', 'kazusów')}` : t.auto ? 'z listy przesłanek' : t.note}</small><I.ChevronRight size={18} /></button>

@@ -28,8 +28,13 @@ export const SHOP = [
 // Rzeczy za stopień w zawodzie, bez monet: [od którego stopnia, nazwa stopnia]
 export const GIFT = { biurko: [1, 'Student'], krawat: [2, 'Praktykant'], dyplom: [3, 'Aplikant'], tabliczka: [4, 'Adwokat'], sala: [5, 'Sędzia'], peruka: [6, 'Sędzia SN'], portret: [6, 'Sędzia SN'] }
 // Jedno ubranie na jedno miejsce: nowe zdejmuje to, które tam było
+export const skrot = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.codePointAt(0), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822507); return ((h ^ (h >>> 13)) >>> 0).toString(36) }
+// Monety za odpowiedź: nowe pytanie i powtórka na czas 2, wcześniej niż trzeba 1. Za to samo płacimy raz dziennie
+export const stawka = (q, ok, now = Date.now()) => (ok === true ? (isDue(q || {}, now) ? 2 : 1) : ok ? 1 : 0)
+export function wyplata(platne, lista, dzis = iso(new Date())) { const k = platne?.d === dzis ? { ...platne.k } : {}; let suma = 0; for (const [key, n] of lista) if (n > 0 && !k[key]) { k[key] = 1; suma += n } return { suma, platne: { d: dzis, k } } }
 const PLACE = { beret: 'glowa', czapka: 'glowa', wianek: 'glowa', peruka: 'glowa', korona: 'glowa', okulary: 'oczy', slonce: 'oczy', szalik: 'szyja', muszka: 'szyja', krawat: 'szyja', dzwonek: 'szyja', lancuch: 'szyja', bluza: 'cialo', plecak: 'plecy', toga: 'cialo', sweter: 'cialo', skrzydla: 'plecy', pelerynka: 'plecy' }
-export const wear = (worn, id) => (worn.includes(id) ? worn.filter(k => k !== id) : [...worn.filter(k => !PLACE[id] || PLACE[k] !== PLACE[id]), id])
+const gdzie = id => { const b = id.split('~')[0]; return PLACE[b] || b }
+export const wear = (worn, id) => (worn.includes(id) ? worn.filter(k => k !== id) : [...worn.filter(k => gdzie(k) !== gdzie(id)), id])
 export const wallet = db => Math.max(0, START + sum(db.monety) + ZA_ODZNAKE * Object.keys(db.badges || {}).length - (db.zakupy || []).reduce((a, z) => a + z.cena, 0))
 export function level(db) { const xp = sum(db.monety), l = Math.floor(Math.sqrt(xp / 30)) + 1; return { l, xp, from: 30 * (l - 1) ** 2, to: 30 * l ** 2 } }
 export const owned = db => new Set([...(db.zakupy || []).map(z => z.co), ...Object.keys(GIFT).filter(k => (db.rekordy?.stopien || 0) >= GIFT[k][0])])

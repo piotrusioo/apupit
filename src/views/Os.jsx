@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import * as I from 'lucide-react'
-import { earn, logAnswer } from '../store.js'
+import { logAnswer, zaplac } from '../store.js'
 import { OSIE } from '../data/osie.js'
 import { gotowa, pasuje, wstaw, zNotatki } from '../lib/os.js'
 import { shuffle } from '../lib/quiz.js'
+import { skrot } from '../lib/pokoj.js'
 import { LawText } from '../ui-law.jsx'
 import { react } from '../cat.jsx'
 import { Head } from './Drill.jsx'
@@ -15,7 +16,7 @@ function Graj({ o, onEnd }) {
   const od = () => { setTura(tura + 1); setI(1); setZle([]); setOst(null) }
   useEffect(() => { setOs([start[0]]) }, [start])
   useEffect(() => { box.current?.querySelector('.nowa')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [os])
-  const poloz = p => { const ok = pasuje(os, x, p); setOs(ok ? [...os.slice(0, p), x, ...os.slice(p)] : wstaw(os, x)); setOst({ x, ok }); if (!ok) setZle([...zle, x]); logAnswer(); earn(ok ? 1 : 0); react(ok ? 'tak' : 'nie'); setI(i + 1) }
+  const poloz = p => { const ok = pasuje(os, x, p); setOs(ok ? [...os.slice(0, p), x, ...os.slice(p)] : wstaw(os, x)); setOst({ x, ok }); if (!ok) setZle([...zle, x]); logAnswer(); zaplac([[`os${o.id}${skrot(x.co)}`, ok ? 1 : 0]]); react(ok ? 'tak' : 'nie'); setI(i + 1) }
   const luka = p => !kon && <li className="luka" key={'l' + p}><button onClick={() => poloz(p)}><I.Plus size={17} /> {os.length === 1 ? (p ? (terminy ? 'dłużej lub później' : 'później') : terminy ? 'krócej lub wcześniej' : 'wcześniej') : 'tutaj'}</button></li>
   return <div className="page drill os-g"><header className="head"><button className="ghost" title="Wszystkie osie" onClick={onEnd}><I.ArrowLeft size={20} /></button><h1>{o.title}</h1><span className="hint">{Math.min(i, start.length)} z {start.length}</span></header>
     <div className="os-k">{kon ? <><h2>{zle.length ? `${start.length - 1 - zle.length} z ${start.length - 1} na swoim miejscu` : 'Wszystko na swoim miejscu'}</h2><div className="row"><button className="btn primary" onClick={od}><I.RotateCcw size={17} /> Jeszcze raz</button><button className="btn" onClick={onEnd}>Inna oś</button></div></> : <><p className="hint">Gdzie to wstawić?</p><h2>{x.co}</h2></>}{ost && <p className={ost.ok ? 'ok' : 'err'} role="status">{ost.ok ? 'Dobrze' : 'Nie tu. Karta wskoczyła na swoje miejsce'}{ost.x.kiedy && `: ${ost.x.kiedy}`}.</p>}</div>

@@ -8,12 +8,12 @@ export function hash(s) { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i 
 const flat = (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(x => [x, v[x]])) : v)
 const h = x => hash(JSON.stringify(x ?? null, flat)), memo = f => { const m = new WeakMap(); return n => m.get(n) || (m.set(n, f(n)), m.get(n)) }
 const content = memo(n => h([n.title, n.subject, n.doc])), whole = memo(({ rev, qRev, ...n }) => h(n))
-const LISTS = ['events', 'tasks', 'kazusy', 'pary', 'quizzes', 'zakupy', 'wyzwania'], KEYS = [...LISTS, 'testy', 'monety', 'gra', 'pokoj', 'rekordGry', 'rekordy', 'days', 'focus', 'exams', 'cases', 'badges', 'pet', 'rekord', 'szafa']
+const LISTS = ['events', 'tasks', 'kazusy', 'pary', 'quizzes', 'zakupy', 'wyzwania'], KEYS = [...LISTS, 'testy', 'pokoje', 'monety', 'gra', 'pokoj', 'rekordGry', 'rekordy', 'days', 'focus', 'exams', 'cases', 'badges', 'pet', 'rekord', 'szafa']
 export const pickDb = db => ({ ...Object.fromEntries(KEYS.map(k => [k, db[k]])), settings: { ubrania: db.settings.ubrania } })
 export const marks = notes => Object.fromEntries(notes.map(n => [n.id, whole(n)]))
 export const digest = ({ notes, db }) => { const d = pickDb(db); for (const k of LISTS) d[k] = listMarks(d[k]); return h([marks(notes), d]) }
 const listMarks = l => Object.fromEntries((l || []).map(x => [x.id, h(x)]))
-export const snap = ({ notes, db }) => ({ notes: Object.fromEntries(notes.map(n => [n.id, content(n)])), ...Object.fromEntries(LISTS.map(k => [k, listMarks(db[k])])), cases: Object.fromEntries(Object.entries(db.cases || {}).map(([k, v]) => [k, h(v)])), pet: h(db.pet), pokoj: h(db.pokoj), ubrania: h(db.settings.ubrania) })
+export const snap = ({ notes, db }) => ({ notes: Object.fromEntries(notes.map(n => [n.id, content(n)])), ...Object.fromEntries(LISTS.map(k => [k, listMarks(db[k])])), cases: Object.fromEntries(Object.entries(db.cases || {}).map(([k, v]) => [k, h(v)])), pokoje: Object.fromEntries(Object.entries(db.pokoje || {}).map(([k, v]) => [k, h(v)])), pet: h(db.pet), pokoj: h(db.pokoj), ubrania: h(db.settings.ubrania) })
 
 // l, r: obie wersje (albo brak); b: skrót wspólnej wersji. Zwraca wersję do zostawienia lub undefined
 function three(l, r, b, sum, both) {
@@ -45,8 +45,9 @@ export function sync(local, inc, base) {
   const old = new Map(local.notes.map(n => [n.id, n]))
   const badges = { ...e.badges }; for (const k in d.badges) badges[k] = Math.min(d.badges[k], badges[k] || Infinity)
   return { put: notes.filter(n => !old.has(n.id) || whole(old.get(n.id)) !== whole(n)), gone: gone.map(n => n.id), db: {
-    ...d, ...Object.fromEntries(LISTS.map(k => [k, list(d[k], e[k], B[k], h, k === 'quizzes' ? quiz : k === 'wyzwania' ? wyzw : plain)])), focus: deep(d.focus, e.focus), monety: deep(d.monety, e.monety), gra: deep(d.gra, e.gra), testy: lacz(d.testy, e.testy), rekordy: maxes(d.rekordy, e.rekordy), rekordGry: Math.max(d.rekordGry || 0, e.rekordGry || 0), badges, days: maxes(d.days, e.days),
+    ...d, ...Object.fromEntries(LISTS.map(k => [k, e[k] === undefined ? d[k] || [] /* starsza wersja po drugiej stronie tego nie zna, to nie usunięcie */ : list(d[k], e[k], B[k], h, k === 'quizzes' ? quiz : k === 'wyzwania' ? wyzw : plain)])), focus: deep(d.focus, e.focus), monety: deep(d.monety, e.monety), gra: deep(d.gra, e.gra), testy: lacz(d.testy, e.testy), rekordy: maxes(d.rekordy, e.rekordy), rekordGry: Math.max(d.rekordGry || 0, e.rekordGry || 0), badges, days: maxes(d.days, e.days),
     cases: Object.fromEntries(list(byKey(d.cases), byKey(e.cases), B.cases, x => h(x.v), plain).map(x => [x.id, x.v])),
+    pokoje: e.pokoje === undefined ? d.pokoje || {} : Object.fromEntries(list(byKey(d.pokoje), byKey(e.pokoje), B.pokoje, x => h(x.v), plain).map(x => [x.id, x.v])),
     exams: [...(d.exams || []), ...(e.exams || []).filter(x => !(d.exams || []).some(y => y.at === x.at))].sort((x, y) => y.at - x.at), szafa: [...new Set([...(d.szafa || []), ...(e.szafa || [])])],
     pet: one(d.pet, e.pet, B.pet), pokoj: Object.keys(d.pokoj || {}).length ? one(d.pokoj, e.pokoj, B.pokoj) : e.pokoj || {}, rekord: best(d.rekord, e.rekord), settings: { ...d.settings, ubrania: one(d.settings.ubrania, e.settings?.ubrania, B.ubrania) || [] } } }
 }

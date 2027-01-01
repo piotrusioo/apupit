@@ -6,6 +6,10 @@ Nowości w 1.8.0:
 - Oś czasu: etapy i terminy układasz na jednej linii
 - Notatka ze zdjęcia zeszytu, z pomocą AI (na własnym kluczu albo przez darmowy czat)
 - Wspólna nauka: wysyłasz komuś zestaw pytań i porównujecie wyniki
+- Sklep dnia u zwierzaka: codziennie inne rzeczy w tysiącach kolorów i wzorów, czasem rzadkie. Każda wraca po 2 tygodniach
+- Dom zamiast jednego pokoju: każdy przedmiot z notatek ma własny, na przykład kancelarię albo salę rozpraw
+- Pamiątki za opanowane działy: brąz za umiane pytania, srebro po tygodniu pamiętania, złoto po miesiącu
+- Uczciwsze monety: 2 za nowe pytanie i powtórkę na czas, 1 za powtórkę przed czasem, a za to samo raz dziennie
 - Poprawka: w k.r.o. brakowało 61 artykułów z małą cyfrą, na przykład art. 61², a w k.p.a. czterech. Teraz są wszystkie
 
 **Windows:** pobierz **apupit-Instalator.exe** albo kliknij „Sprawdź aktualizację” w programie. System może pokazać ostrzeżenie, bo instalator nie ma płatnego podpisu: „Więcej informacji”, potem „Uruchom mimo to”.

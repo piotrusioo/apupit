@@ -21,7 +21,7 @@ export default function Wyzwanie({ view }) {
     if (l.length < 5) return toast('Za mało pytań na zestaw. Zaznacz więcej notatek.')
     if (!kto.trim()) return toast('Wpisz imię, żeby było wiadomo, czyj to wynik.')
     const ns = sel.map(id => notes.find(n => n.id === id)?.title).filter(Boolean), w = nowe(ns.length === 1 ? ns[0] : `${ns[0]} i ${ns.length - 1} ${plural(ns.length - 1, 'inna', 'inne', 'innych')}`, l.map(x => x.q))
-    setDb(d => ({ wyzwania: [w, ...d.wyzwania] })); start(w, l.map(x => ({ q: x.q, zapis: ok => editNote(x.nid, n => ({ questions: n.questions.map(q => (q.id === x.q.id ? answer(q, ok) : q)) })) })))
+    setDb(d => ({ wyzwania: [w, ...d.wyzwania] })); start(w, l.map(x => ({ q: x.q, stan: () => x.q, zapis: ok => editNote(x.nid, n => ({ questions: n.questions.map(q => (q.id === x.q.id ? answer(q, ok) : q)) })) })))
   }
   const wyslij = async () => { try { const p = await window.api.saveAs({ name: `${z.title} (wspólna nauka)`, ext: 'apupit', data: pakuj(z) }); if (p) toast(z.wyniki.length > 1 ? 'Gotowe. Odeślij ten plik, a druga osoba zobaczy porównanie.' : 'Zestaw gotowy. Wyślij plik komuś, kto ma apupit.') } catch (e) { toast('Nie udało się zapisać pliku: ' + e.message) } }
   const usun = w => { setDb(d => ({ wyzwania: d.wyzwania.filter(x => x.id !== w.id) })); setNa(null); toast(`Usunięto „${w.title}”`, { label: 'Cofnij', run: () => setDb(d => ({ wyzwania: [w, ...d.wyzwania] })) }) }
